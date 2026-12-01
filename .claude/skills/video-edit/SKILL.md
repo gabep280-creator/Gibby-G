@@ -94,3 +94,10 @@ transparent PNG sequence and composited over the cut.
      "[0:v][1:v]overlay=0:0:eof_action=pass:format=auto,format=yuv420p[v];[2:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.8[s];[0:a][s]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]" \
      -map "[v]" -map "[a]" -c:v libx264 -crf 19 -c:a aac -b:a 192k -movflags +faststart out.mp4
    ```
+
+## CMI color grade (always, for CMI videos)
+Pass `--lut content/brand/luts/timeless-elegance.cube --lut-mix 0.4` to autocut.py. The LUT replaces the default
+eq/curves grade and is applied before captions; graphics are overlaid after, so brand colors stay exact.
+The .cube is a licensed Rec.709 creative LUT kept out of git (content/brand/luts/ is ignored); if it is missing,
+ask the user to re-attach it. For green screen footage, key and composite first, then grade the composite.
+

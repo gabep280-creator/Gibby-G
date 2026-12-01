@@ -29,6 +29,8 @@ p.add_argument("--font", default="Inter Black")
 p.add_argument("--font-size", type=int, default=96)
 p.add_argument("--highlight", default="00D7FF", help="ASS BGR hex for the active word (00D7FF = yellow)")
 p.add_argument("--crf", type=int, default=19)
+p.add_argument("--lut", help=".cube LUT; replaces the default grade")
+p.add_argument("--lut-mix", type=float, default=0.4, help="LUT strength 0-1 (default 0.4)")
 p.add_argument("--vad", action="store_true",
                help="decide cuts from audio loudness instead of transcript timings (safer: Whisper timings can drift and clip words)")
 p.add_argument("--times-out", help="write [{w, s, e}] word times in the EDITED timeline here (for timing graphics)")
@@ -159,7 +161,12 @@ for i, (s, e) in enumerate(keep):
     vl.append(f"[v{i}]"); al.append(f"[a{i}]")
 n = len(keep)
 f.append("".join(v + a_ for v, a_ in zip(vl, al)) + f"concat=n={n}:v=1:a=1[vc][ac]")
-vf = "[vc]eq=brightness=0.03:contrast=1.07:saturation=1.12,curves=all='0/0 0.5/0.56 1/1',format=yuv420p"
+if a.lut:
+    m = max(0.0, min(1.0, a.lut_mix)); lf = os.path.abspath(a.lut).replace("'", r"\'")
+    f.append(f"[vc]format=gbrp,split[g0][g1];[g1]lut3d=file='{lf}':interp=tetrahedral[g2];[g0][g2]blend=all_expr='A*{1-m:.3f}+B*{m:.3f}'[vg]")
+    vf = "[vg]format=yuv420p"
+else:
+    vf = "[vc]eq=brightness=0.03:contrast=1.07:saturation=1.12,curves=all='0/0 0.5/0.56 1/1',format=yuv420p"
 if ass_path: vf += f",ass={ass_path}"
 f.append(vf + "[vout]")
 f.append("[ac]highpass=f=80,acompressor=threshold=-20dB:ratio=3:attack=5:release=80,"
