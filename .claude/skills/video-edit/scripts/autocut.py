@@ -153,7 +153,7 @@ for i, (s, e) in enumerate(keep):
     z = a.zoom if i % 2 else 1.0
     cw, ch = f"trunc(iw/{z}/2)*2", f"trunc(ih/{z}/2)*2"
     zoom = f",crop={cw}:{ch}:(iw-{cw})/2:(ih-{ch})*{a.face_y},scale={W}:{H}" if z != 1.0 else ""
-    f.append(f"[0:v]trim={s:.3f}:{e:.3f},setpts=PTS-STARTPTS{zoom}[v{i}]")
+    f.append(f"[0:v]trim={s:.3f}:{e:.3f},setpts=PTS-STARTPTS{zoom},setsar=1[v{i}]")
     fo = max(0.0, e - s - 0.015)
     f.append(f"[0:a]atrim={s:.3f}:{e:.3f},asetpts=PTS-STARTPTS,afade=t=in:d=0.015,afade=t=out:st={fo:.3f}:d=0.015[a{i}]")
     vl.append(f"[v{i}]"); al.append(f"[a{i}]")
