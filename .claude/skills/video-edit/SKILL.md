@@ -112,3 +112,14 @@ earlier attempt by rebuilding source.mov with an ffmpeg concat at the pause or a
 (keep raw.mov), then re-transcribe the rebuilt source before running autocut. Also listen to the first
 word: if the take starts mid-word, splice a clean opener from a same-outfit video. Tell the user what was
 removed.
+
+## Green screen, 16:9 → 9:16 (when the user films wide on green)
+Order: download to raw.mov → find_retakes on raw → rebuild if needed (keep 16:9) →
+`python3 scripts/greenscreen.py raw.mov BACKGROUND source.mov --preview 2,8` → Read the stills →
+full render (same command without --preview) → transcribe source.mov → autocut with `--lut` → graphics.
+greenscreen.py auto-centers the 9:16 crop on the speaker (override with `--x 0.55`), samples the key
+colour, chromakeys + despills, and composites over the background (image: slow push-in; video: looped).
+Tune `--sim` up if green fringes remain, down if hair/edges get eaten; `--zoom 1.15` for a tighter frame;
+`--bg-blur 6` to push the background back. A 1080p 16:9 source gives a 608px-wide crop (1.78x upscale,
+soft); ask for 4K when possible. The LUT goes on in autocut, after the composite, so speaker and
+background share one grade. Splices from other videos must be cropped/keyed the same way first.
