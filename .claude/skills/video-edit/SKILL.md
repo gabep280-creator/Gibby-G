@@ -101,3 +101,14 @@ eq/curves grade and is applied before captions; graphics are overlaid after, so 
 The .cube is a licensed Rec.709 creative LUT kept out of git (content/brand/luts/ is ignored); if it is missing,
 ask the user to re-attach it. For green screen footage, key and composite first, then grade the composite.
 
+
+## Flubs and retakes (always, before cutting)
+Run `python3 scripts/find_retakes.py words.json source.mov` on every raw take. It flags back-to-back
+repeated words, repeated phrases within 6 s, cut-off words before a pause, and raw frame-jump cuts.
+Then, for every flag AND every raw cut: re-transcribe that span on its own (pad with 0.5 s of silence),
+read the audio envelope, and look at frames. Whisper often drops false starts ("so give" before a
+restart), so a raw cut with nothing flagged still gets a listen. Keep the LAST complete take; remove the
+earlier attempt by rebuilding source.mov with an ffmpeg concat at the pause or at the raw cut point
+(keep raw.mov), then re-transcribe the rebuilt source before running autocut. Also listen to the first
+word: if the take starts mid-word, splice a clean opener from a same-outfit video. Tell the user what was
+removed.
