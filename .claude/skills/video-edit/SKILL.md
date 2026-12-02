@@ -95,7 +95,11 @@ transparent PNG sequence and composited over the cut.
      -map "[v]" -map "[a]" -c:v libx264 -crf 19 -c:a aac -b:a 192k -movflags +faststart out.mp4
    ```
 
-## CMI color grade (always, for CMI videos)
+## CMI color grade — CURRENTLY OFF (user grades manually until further notice)
+Pass `--no-grade` to autocut.py: no LUT and no default eq/curves grade, so the export is neutral for the
+user's own LUT. Only go back to the LUT below when the user says so.
+
+### (paused) LUT grade
 Pass `--lut content/brand/luts/timeless-elegance.cube --lut-mix 0.4` to autocut.py. The LUT replaces the default
 eq/curves grade and is applied before captions; graphics are overlaid after, so brand colors stay exact.
 The .cube is a licensed Rec.709 creative LUT kept out of git (content/brand/luts/ is ignored); if it is missing,

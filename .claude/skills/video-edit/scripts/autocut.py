@@ -29,6 +29,7 @@ p.add_argument("--font", default="Inter Black")
 p.add_argument("--font-size", type=int, default=96)
 p.add_argument("--highlight", default="00D7FF", help="ASS BGR hex for the active word (00D7FF = yellow)")
 p.add_argument("--crf", type=int, default=19)
+p.add_argument("--no-grade", action="store_true", help="no colour grade at all (user grades manually)")
 p.add_argument("--lut", help=".cube LUT; replaces the default grade")
 p.add_argument("--lut-mix", type=float, default=0.4, help="LUT strength 0-1 (default 0.4)")
 p.add_argument("--vad", action="store_true",
@@ -161,7 +162,9 @@ for i, (s, e) in enumerate(keep):
     vl.append(f"[v{i}]"); al.append(f"[a{i}]")
 n = len(keep)
 f.append("".join(v + a_ for v, a_ in zip(vl, al)) + f"concat=n={n}:v=1:a=1[vc][ac]")
-if a.lut:
+if a.no_grade:
+    vf = "[vc]format=yuv420p"
+elif a.lut:
     m = max(0.0, min(1.0, a.lut_mix)); lf = os.path.abspath(a.lut).replace("'", r"\'")
     f.append(f"[vc]format=gbrp,split[g0][g1];[g1]lut3d=file='{lf}':interp=tetrahedral[g2];[g0][g2]blend=all_expr='A*{1-m:.3f}+B*{m:.3f}'[vg]")
     vf = "[vg]format=yuv420p"
