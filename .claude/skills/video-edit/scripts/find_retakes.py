@@ -28,8 +28,8 @@ for n in range(5, 0, -1):
         a = [t[0] for t in toks[i:i + n]]
         if n == 1 and len(a[0]) < 3:
             continue  # skip "a", "to", ...
-        for j in range(i + n, min(len(toks) - n + 1, i + n + 12)):
-            if toks[j][1] - toks[i][1] > 6:
+        for j in range(i + n, min(len(toks) - n + 1, i + n + (40 if n >= 3 else 12))):
+            if toks[j][1] - toks[i][1] > (12 if n >= 3 else 6):
                 break
             if n == 1 and j != i + 1:
                 continue  # single words only count when back to back ("client client")
