@@ -127,3 +127,10 @@ Tune `--sim` up if green fringes remain, down if hair/edges get eaten; `--zoom 1
 `--bg-blur 6` to push the background back. A 1080p 16:9 source gives a 608px-wide crop (1.78x upscale,
 soft); ask for 4K when possible. The LUT goes on in autocut, after the composite, so speaker and
 background share one grade. Splices from other videos must be cropped/keyed the same way first.
+
+## Stutter / lag check (always, on every raw)
+Run `python3 scripts/fix_stutter.py raw.mov /dev/null --report`. If "repeats" is more than ~2% of frames,
+the source repeats frames (choppy/laggy). Fix with `fix_stutter.py source.mov source_smooth.mov` (keeps real
+frames at their times, rebuilds repeats with optical flow; audio copied), swap it in as source.mov, then cut.
+If longest_freeze_s > ~0.3 s or real frames < ~10/s, lip movement was never recorded: smoothing helps head
+motion but mouths won't match speech, so tell the user and ask for an original/full-quality export.
