@@ -134,3 +134,10 @@ the source repeats frames (choppy/laggy). Fix with `fix_stutter.py source.mov so
 frames at their times, rebuilds repeats with optical flow; audio copied), swap it in as source.mov, then cut.
 If longest_freeze_s > ~0.3 s or real frames < ~10/s, lip movement was never recorded: smoothing helps head
 motion but mouths won't match speech, so tell the user and ask for an original/full-quality export.
+
+## Voiceover rescue (unusable/choppy picture, good audio)
+When the user OKs it: show the face only while the raw is smooth (end on a sentence), then fade to
+`content/brand/cmi/vo-bg.png` and keep the full audio. Build source.mov by overlaying the raw with
+`fade=t=out:st=FADE:d=0.45:alpha=1` on the looped background, run autocut as usual (captions stay),
+and add full-screen "hero" visuals (big emoji + headline, top ~y300–1000) per line on top of the usual
+lower cards; use a large centered wordmark (#wmTop) on the brand name instead of the lower third.
