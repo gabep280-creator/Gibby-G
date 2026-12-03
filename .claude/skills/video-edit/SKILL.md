@@ -135,8 +135,15 @@ frames at their times, rebuilds repeats with optical flow; audio copied), swap i
 If longest_freeze_s > ~0.3 s or real frames < ~10/s, lip movement was never recorded: smoothing helps head
 motion but mouths won't match speech, so tell the user and ask for an original/full-quality export.
 
-## Voiceover rescue (unusable/choppy picture, good audio)
-When the user OKs it: show the face only while the raw is smooth (end on a sentence), then fade to
+## STANDARD FORMAT (CMI, all videos from now on): face intro → infographics
+Every CMI video uses this structure, smooth footage or not:
+face for the first few seconds only (roughly 2-4 s, ending at the end of the first sentence or two, and
+only where the raw is smooth), then fade to the branded background with full-screen infographics over
+the voiceover for the rest. Do not extend the face section just because the footage stays smooth longer.
+Make sure the fade finishes before the first autocut cut so it doesn't jump. Steps below.
+
+## Voiceover section (how to build it)
+Previously the rescue for choppy footage; now the standard. show the face only while the raw is smooth (end on a sentence), then fade to
 `content/brand/cmi/vo-bg.png` and keep the full audio. Build source.mov by overlaying the raw with
 `fade=t=out:st=FADE:d=0.45:alpha=1` on the looped background, run autocut as usual (captions stay),
 and add full-screen "hero" visuals (big emoji + headline, top ~y300–1000) per line on top of the usual
