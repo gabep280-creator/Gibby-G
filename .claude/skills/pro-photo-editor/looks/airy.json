@@ -1,0 +1,7 @@
+{"_about": "Light and airy: bright, soft, pastel, low contrast with clean whites. Weddings, maternity, newborn, brunch/lifestyle, spring florals.",
+ "exposure_target": 0.6, "temp": 6, "tint": 4, "highlights": -30, "shadows": 40, "whites": 12, "blacks": 4, "contrast": -6,
+ "matte": 0.04, "rolloff": 0.01, "clarity": -6, "texture": 0, "vibrance": 4, "saturation": -12,
+ "hsl": {"orange": {"sat": -10, "lum": 10}, "green": {"hue": 10, "sat": -35, "lum": 12}, "blue": {"sat": -20, "lum": 15}, "yellow": {"sat": -20, "lum": 10}},
+ "split_shadows": [30, 6], "split_highlights": [45, 6],
+ "skin_smooth": 0.45, "blemish": 0.65, "skin_even": 0.4, "eye_pop": 0.2,
+ "subject_light": 0.12, "bg_burn": 0.0, "vignette": 0.0, "glow": 0.25, "sharpen": 0.45}

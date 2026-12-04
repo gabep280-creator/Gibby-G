@@ -1,0 +1,6 @@
+{"_about": "Crisp high-end commercial: punchy, clean, bright, very sharp, true color. Brand campaigns, products, food, real estate, fitness, headshots for business.",
+ "auto_wb": 0.75, "exposure_target": 0.55, "highlights": -40, "shadows": 30, "whites": 15, "blacks": -12, "contrast": 22,
+ "clarity": 18, "texture": 15, "vibrance": 25, "saturation": 4,
+ "hsl": {"orange": {"sat": -4, "lum": 5}, "blue": {"sat": 10}, "green": {"sat": 5}},
+ "skin_smooth": 0.35, "blemish": 0.7, "skin_even": 0.35, "eye_pop": 0.35,
+ "subject_light": 0.12, "bg_burn": 0.05, "vignette": 0.06, "sharpen": 0.8}

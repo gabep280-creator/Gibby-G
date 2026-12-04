@@ -47,7 +47,12 @@ next-env.d.ts
 *.db-journal
 
 # prisma agent skill docs (auto-installed by `prisma init`, not app code)
-/.claude/skills
+/.claude/skills/*
+!/.claude/skills/pro-photo-editor/
 /.agents/skills
 /.windsurf/skills
 /skills-lock.json
+
+# client photo projects (private, never committed)
+/photo-edits/
+__pycache__/

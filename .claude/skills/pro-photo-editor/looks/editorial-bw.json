@@ -1,0 +1,7 @@
+{"_about": "Rich editorial black & white: deep blacks, luminous skin, strong tonal separation, fine grain. Headshots, fashion, emotional moments.",
+ "bw": true, "bw_mix": [0.48, 0.42, 0.10], "exposure_target": 0.5,
+ "highlights": -30, "shadows": 18, "whites": 14, "blacks": -20, "contrast": 35,
+ "clarity": 20, "texture": 12, "vibrance": 0, "saturation": 0,
+ "split_shadows": [220, 4], "split_highlights": [40, 4],
+ "skin_smooth": 0.3, "blemish": 0.6, "skin_even": 0.0, "eye_pop": 0.4,
+ "subject_light": 0.2, "bg_burn": 0.2, "vignette": 0.25, "sharpen": 0.7, "grain": 0.3}

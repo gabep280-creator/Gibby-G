@@ -1,0 +1,5 @@
+opencv-python-headless<5   # 4.x bundles the face/eye detectors; 5.x does not
+numpy
+Pillow
+pillow-heif                # iPhone .HEIC
+rawpy                      # camera RAW (.CR2 .NEF .ARW .DNG ...)

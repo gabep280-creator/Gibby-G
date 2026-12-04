@@ -1,0 +1,56 @@
+{
+ "_about": "Moody cinematic: deep contrast, teal shadows, warm skin, dark edges. Night, urban, streetwear, editorial drama, men's portraits.",
+ "exposure_target": 0.42,
+ "temp": -4,
+ "highlights": -45,
+ "shadows": 10,
+ "whites": 4,
+ "blacks": -22,
+ "contrast": 35,
+ "matte": 0.025,
+ "clarity": 22,
+ "texture": 12,
+ "vibrance": 6,
+ "saturation": -12,
+ "hsl": {
+  "orange": {
+   "sat": 6,
+   "lum": 4
+  },
+  "yellow": {
+   "hue": -10,
+   "sat": -25
+  },
+  "green": {
+   "hue": 35,
+   "sat": -45,
+   "lum": -15
+  },
+  "blue": {
+   "hue": -10,
+   "sat": 5,
+   "lum": -15
+  },
+  "aqua": {
+   "sat": 10,
+   "lum": -10
+  }
+ },
+ "split_shadows": [
+  192,
+  40
+ ],
+ "split_highlights": [
+  32,
+  22
+ ],
+ "skin_smooth": 0.3,
+ "blemish": 0.6,
+ "skin_even": 0.3,
+ "eye_pop": 0.35,
+ "subject_light": 0.25,
+ "bg_burn": 0.4,
+ "vignette": 0.4,
+ "sharpen": 0.65,
+ "grain": 0.15
+}

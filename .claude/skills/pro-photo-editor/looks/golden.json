@@ -1,0 +1,7 @@
+{"_about": "Warm golden-hour lifestyle: sun-kissed skin, honey highlights, soft glow, creamy greens. Engagements, couples, beach, outdoor family.",
+ "temp": 18, "tint": 4, "highlights": -40, "shadows": 25, "whites": 6, "blacks": -4, "contrast": 12,
+ "matte": 0.03, "rolloff": 0.02, "clarity": 6, "texture": 4, "vibrance": 15, "saturation": -4,
+ "hsl": {"orange": {"sat": -4, "lum": 8}, "yellow": {"hue": -8, "sat": -10}, "green": {"hue": -18, "sat": -25, "lum": 4}, "blue": {"sat": -15, "lum": 6}},
+ "split_shadows": [25, 10], "split_highlights": [42, 22],
+ "skin_smooth": 0.4, "blemish": 0.6, "skin_even": 0.35, "eye_pop": 0.25,
+ "subject_light": 0.15, "bg_burn": 0.05, "vignette": 0.12, "glow": 0.35, "sharpen": 0.5}

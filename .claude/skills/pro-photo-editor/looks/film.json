@@ -1,0 +1,7 @@
+{"_about": "Portrait-film emulation: soft highlight roll-off, faded blacks, pastel-warm skin, muted greens, visible grain. Fashion-lifestyle, nostalgic, candid.",
+ "temp": 8, "tint": 3, "highlights": -40, "shadows": 20, "whites": 0, "blacks": 0, "contrast": 10,
+ "matte": 0.06, "rolloff": 0.04, "clarity": 0, "texture": 0, "vibrance": 0, "saturation": -10,
+ "hsl": {"red": {"hue": 6}, "orange": {"hue": 3, "sat": -5, "lum": 6}, "yellow": {"hue": -12, "sat": -15}, "green": {"hue": 25, "sat": -35, "lum": 5}, "blue": {"hue": -12, "sat": -10, "lum": 5}},
+ "split_shadows": [190, 14], "split_highlights": [35, 14],
+ "skin_smooth": 0.3, "blemish": 0.6, "skin_even": 0.3, "eye_pop": 0.15,
+ "subject_light": 0.1, "bg_burn": 0.05, "vignette": 0.12, "glow": 0.15, "sharpen": 0.4, "grain": 0.45}

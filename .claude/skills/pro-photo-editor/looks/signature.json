@@ -1,0 +1,7 @@
+{"_about": "Default. Clean, luminous, true-to-life luxury portrait finish: bright skin, rich but natural color, crisp eyes, gentle depth. The '$5k photographer' baseline.",
+ "highlights": -35, "shadows": 22, "whites": 10, "blacks": -8, "contrast": 18,
+ "clarity": 12, "texture": 8, "vibrance": 18, "saturation": 0,
+ "hsl": {"orange": {"sat": -6, "lum": 6}, "blue": {"sat": 8, "lum": -6}, "green": {"hue": 8, "sat": -10, "lum": -4}},
+ "split_shadows": [210, 8], "split_highlights": [38, 8],
+ "skin_smooth": 0.35, "blemish": 0.6, "skin_even": 0.3, "eye_pop": 0.3,
+ "subject_light": 0.18, "bg_burn": 0.10, "vignette": 0.15, "sharpen": 0.6}
