@@ -95,6 +95,13 @@ transparent PNG sequence and composited over the cut.
      -map "[v]" -map "[a]" -c:v libx264 -crf 19 -c:a aac -b:a 192k -movflags +faststart out.mp4
    ```
 
+## CMI videos: READ `CMI_KNOWLEDGE_BASE.md` FIRST
+For any Creative Marketing Incentives (CMI) edit, `CMI_KNOWLEDGE_BASE.md` in this folder is the authority:
+5 rotating styles (Signature, Skit, Say This Not That, Do the Math, 3 Ways), approved wording and
+certificate names, safe zone, no silence cutting, no blank frames, end card rules and the export checklist.
+Where it conflicts with older CMI notes below (e.g. autocut pause trimming, "35+", count-up nights),
+the knowledge base wins.
+
 ## CMI color grade — CURRENTLY OFF (user grades manually until further notice)
 Pass `--no-grade` to autocut.py: no LUT and no default eq/curves grade, so the export is neutral for the
 user's own LUT. Only go back to the LUT below when the user says so.
