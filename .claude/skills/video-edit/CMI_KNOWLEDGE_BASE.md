@@ -150,6 +150,23 @@ Gabe walks through a simple money comparison: discount cost vs. keeping your pri
 4. **The $99 line:** Show it as a simple equation card while he says it: **10 → 100 → 100,000 certificates = $99/month flat**, with the three numbers counting up quickly and the $99 staying fixed. The spoken line is long, so use the visuals to keep it moving.
 5. **Close:** Quick CMI logo reveal, then the end card.
 
+**Do the Math: teacher concept (Gabe's direction, 2026-12-21; this overrides the generic "Look" above)**
+- **Opening (live-action Gabe, first line or two):** cut Gabe out of his footage with the person matte
+  (RVM, `examples/do-the-math/matte.py`) and composite him into a flat-cartoon classroom: chalkboard on the
+  wall behind him, cartoon teacher's desk in front of him (covering his lower body so he reads as sitting at
+  it), a "TEACHER" nameplate, a red apple, a stack of books. Template: `examples/do-the-math/teacher-desk-intro.html`
+  (layers: wall + board → Gabe cutout → desk).
+- **Explanation (cut on the first number):** hard cut to an animated cartoon version of Gabe standing at a
+  full chalkboard, explaining like a teacher. Flat 2D vector style with bold dark outlines (Gabe's reference: the
+  simple "animated story" YouTube look), matching his look: dark messy hair, short beard, black blazer, black tee.
+  The cartoon points at the board with chalk; mouth flaps follow the voice level; blinks.
+  Template: `examples/do-the-math/cartoon-chalkboard.html`.
+- **The math on the board:** chalk-font (Gochi Hand) numbers write on as he says them; the loss in red with a
+  chalk circle; "VS"; the certificate side in green with the real certificate card (approved name + color).
+  Only numbers Gabe actually says. The $99 line as a chalk equation (10 → 100 → 100,000 = $99/month flat).
+- Background is the chalkboard for every Do the Math video (this is the "pick one and keep it" choice).
+- Close: CMI logo reveal, then the end card, as in every style.
+
 **Rules**
 - Only show numbers Gabe actually says. **Don't add extra math, totals, ROI figures or projections** that aren't in the script.
 - Double-check every number on screen matches the audio.
