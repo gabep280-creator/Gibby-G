@@ -245,3 +245,7 @@ These are the concrete changes the rules above force on the existing CMI tooling
     at the turn: 110–115% punch-in + whoosh, bars slide away, grade normal, Signature captions, industry
     lower third; branded close ≤ 3–4 s.
 11. **Style must be stated** in each request; if not, ask before editing.
+
+## Standing updates (from Gabe, 2026-12-21)
+- **Voice over SFX (all videos):** voice must be clearly louder than sound effects. Normalize the voice track to -14 LUFS (two-pass loudnorm), keep SFX at ~0.4 gain and sidechain-duck them under speech, then limit at 0.95. Never let a whoosh/click/pop land on a spoken word.
+- **Skit Part A look (supersedes the warm grade):** the scene before the turn to camera is BLACK AND WHITE with TV grain — desaturate, slight contrast lift, heavy temporal grain, faint scanlines, subtle brightness flicker, light vignette, letterbox bars. At the turn (Part B) it snaps back to full color with the punch-in. ffmpeg: `hue=s=0,eq=contrast=1.12:brightness=0.01,eq=brightness='0.012*sin(n*2.1)':eval=frame,noise=alls=22:allf=t+u,drawgrid=w=1080:h=4:t=1:c=black@0.18,vignette=PI/5`.
