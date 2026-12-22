@@ -250,3 +250,9 @@ These are the concrete changes the rules above force on the existing CMI tooling
 - **Voice over SFX (all videos):** voice must be clearly louder than sound effects. Normalize the voice track to -14 LUFS (two-pass loudnorm), keep SFX at ~0.4 gain and sidechain-duck them under speech, then limit at 0.95. Never let a whoosh/click/pop land on a spoken word.
 - **Skit Part A look (supersedes the warm grade):** the scene before the turn to camera is BLACK AND WHITE with TV grain — desaturate, slight contrast lift, heavy temporal grain, faint scanlines, subtle brightness flicker, light vignette, letterbox bars. At the turn (Part B) it snaps back to full color with the punch-in. ffmpeg: `hue=s=0,eq=contrast=1.12:brightness=0.01,eq=brightness='0.012*sin(n*2.1)':eval=frame,noise=alls=22:allf=t+u,drawgrid=w=1080:h=4:t=1:c=black@0.18,vignette=PI/5`.
 - **End-card tagline (overrides the approved-proof-line choice for end cards):** the blue line on the end card must be ONLY one of: "Trusted by 18,000+ businesses for over 20 years" OR "35 incentives, one membership". Do NOT use "Never pay for a single certificate" (or the other proof lines) as the end-card tagline.
+
+## Audience angle: Marketing agencies / GHL agencies (from Shane, 2026-12-22)
+- Do NOT pitch agencies on using incentives to win new clients for themselves (e.g. "keep your retainer, give your new client a cruise").
+- The angle: agencies put incentives INSIDE THEIR CLIENTS' ADS to drive a higher return on ad spend (ROAS), so the agency looks like the hero.
+- Supporting points: one account covers all of their clients' accounts; white label is available.
+- On-screen copy for agency videos should reflect this (e.g. "Higher ROAS for your clients", "You look like the hero", "One account · all your clients", "White label available"). If the spoken script pitches the old angle, flag it for a reshoot instead of papering over it with graphics.
