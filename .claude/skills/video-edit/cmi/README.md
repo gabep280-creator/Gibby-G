@@ -11,3 +11,6 @@ Steps per video (KEY = folder name in `content/footage/`):
 3. `... stills KEY 2,6,10` writes `sheet.png`; `... render KEY 4`; `... remux KEY` redoes audio only.
 
 Needs: `pip install faster-whisper opencv-python-headless onnxruntime pillow`.
+
+Before building, check each raw's first 50 ms: if it is already at speech level the recording started mid-word.
+Rebuild the word from a clean copy in the same take (see `batches/2026_12_25_fix_f1_audio.py`). Whisper will not flag it.

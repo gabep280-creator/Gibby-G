@@ -3,15 +3,15 @@ import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))+'/..
 from lib import *
 V={}
 # ---- 1. STANDARD (Signature) ----
-V['f1']=dict(css='''.cal{display:inline-block;width:250px;height:225px;border-radius:34px;background:#fff;overflow:hidden;vertical-align:bottom}.cal i{display:block;font-style:normal;background:#d92d20;color:#fff;font-size:40px;font-weight:900;letter-spacing:2px;padding:14px 0;line-height:1.1}.cal b{display:block;font-size:138px;font-weight:900;line-height:1.08;color:#101521}''',share='share18',out='2026-12-25_TaxProfessionals_FirstOneTheyBook',base='face',F=5.4,speech=21.35,
- fix={0:'Tax'},zones=[[0,1478],[5.45,1050]],end=('Earlier bookings.<br>Calmer April.',T35),
+V['f1']=dict(css='''.cal{display:inline-block;width:250px;height:225px;border-radius:34px;background:#fff;overflow:hidden;vertical-align:bottom}.cal i{display:block;font-style:normal;background:#d92d20;color:#fff;font-size:40px;font-weight:900;letter-spacing:2px;padding:14px 0;line-height:1.1}.cal b{display:block;font-size:138px;font-weight:900;line-height:1.08;color:#101521}''',share='share18',out='2026-12-25_TaxProfessionals_FirstOneTheyBook',base='face',F=5.6,speech=22.25,
+ fix={0:'Tax'},zones=[[0,1478],[5.65,1050]],end=('Earlier bookings.<br>Calmer April.',T35),
  html=f'''<div id="hk" class="abs hook"><div class="k">🧾 TAX PROS</div><div class="h">Your tax clients start thinking<br>about taxes in <span>January</span></div></div>
-{hero('h1','🥇','Be the first one','they book')}{hero('h2','<div class="cal"><i>JANUARY</i><b>1</b></div>','Your appointment','in January','<div class="pill">BOOK IN JANUARY</div>')}
+{hero('h1','🥇','Be the first one','they book')}{hero('h2','<div class="cal"><i>JANUARY</i><b>1</b></div>','Book your appointment','in January','<div class="pill">BOOK IN JANUARY</div>')}
 {cert('c1','dining','left:260px;top:1200px')}{hero('h3','🌤️','Earlier bookings.','Calmer April.')}{WM}
 {hero('h4','🤝','Trusted by','18,000+ businesses')}<div id="stat" class="abs stat"><div class="k">TRUSTED BY</div><div class="n" id="num">0</div><div class="s">businesses for over 20 years</div></div>''',
- js='''show("hk",t,1.15,5.35);show("h1",t,5.45,6.95);show("h2",t,6.95,11.6);show("c1",t,8.9,11.6,"pop",-3);count("c1a",t,9,100);
- show("h3",t,11.6,14.6);show("wm",t,14.6,16.3,"pop");show("h4",t,16.3,21.4);show("stat",t,16.7,21.4);count("num",t,16.9,18000,"","+")''',
- sfx=[('whoosh',1.05),('whoosh',5.3),('whoosh',6.85),('pop',8.85),('ding',9.6),('whoosh',11.5),('whoosh',14.4),('whoosh',16.2)])
+ js='''show("hk",t,1.35,5.55);show("h1",t,5.65,7.71);show("h2",t,7.71,12.36);show("c1",t,9.66,12.36,"pop",-3);count("c1a",t,9.76,100);
+ show("h3",t,12.36,15.36);show("wm",t,15.36,17.06,"pop");show("h4",t,17.06,22.3);show("stat",t,17.46,22.3);count("num",t,17.66,18000,"","+")''',
+ sfx=[('whoosh',1.25),('whoosh',5.5),('whoosh',7.05),('pop',9.61),('ding',10.36),('whoosh',12.26),('whoosh',15.16),('whoosh',16.96)])
 # ---- 2. SKIT ----
 V['f2']=dict(share='share18',out='2026-12-25_InsuranceAgents_HappyWithMyAgent_Skit',base='skit',SW=12.0,F=17.15,speech=21.75,
  fix={0:"You're",'one,':'one'},zones=[[0,1478],[17.3,1050]],hide=[[0,12.18]],end=('Give them a reason<br>to compare.',TRUST),
