@@ -79,7 +79,9 @@ def base(v,dur):
     if k=='face': fc=f"[1:v]setsar=1,{fadeout}"; ins=f'{bg} {src}'
     elif k=='skit':
         SW=v['SW']; Z=1.12; w,h=int(1080*Z)//2*2,int(1920*Z)//2*2
-        fc=(f"[1:v]setsar=1,split[a][b];[a]trim=0:{SW},setpts=PTS-STARTPTS,hue=s=0,eq=contrast=1.12:brightness=0.01,eq=brightness='0.012*sin(n*2.1)':eval=frame,noise=alls=22:allf=t+u,drawgrid=w=1080:h=4:t=1:c=black@0.18,vignette=PI/5,setsar=1[s];"
+        P=v.get('punch'); pw,ph=1232,2190  # closer shot between two take joins (seconds) so a pose change reads as a shot change
+        pz=f"split[a0][a1];[a1]scale={pw}:{ph},crop=1080:1920:{(pw-1080)//2}:{int((ph-1920)*.45)},setsar=1[a2];[a0][a2]overlay=enable='between(t,{P[0]-.01},{P[1]-.02})'," if P else ''
+        fc=(f"[1:v]setsar=1,split[a][b];[a]trim=0:{SW},setpts=PTS-STARTPTS,{pz}hue=s=0,eq=contrast=1.12:brightness=0.01,eq=brightness='0.012*sin(n*2.1)':eval=frame,noise=alls=22:allf=t+u,drawgrid=w=1080:h=4:t=1:c=black@0.18,vignette=PI/5,setsar=1[s];"
             f"[b]trim=start={SW},setpts=PTS-STARTPTS,scale={w}:{h},crop=1080:1920:{(w-1080)//2}:{int((h-1920)*.32)},setsar=1[c];[s][c]concat=n=2:v=1:a=0,{fadeout}"); ins=f'{bg} {src}'
     elif k=='pip':
         from PIL import Image,ImageDraw

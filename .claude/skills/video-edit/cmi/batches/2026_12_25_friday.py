@@ -13,7 +13,7 @@ V['f1']=dict(css='''.cal{display:inline-block;width:250px;height:225px;border-ra
  show("h3",t,12.36,15.36);show("wm",t,15.36,17.06,"pop");show("h4",t,17.06,22.3);show("stat",t,17.46,22.3);count("num",t,17.66,18000,"","+")''',
  sfx=[('whoosh',1.25),('whoosh',5.5),('whoosh',7.05),('pop',9.61),('ding',10.36),('whoosh',12.26),('whoosh',15.16),('whoosh',16.96)])
 # ---- 2. SKIT ----
-V['f2']=dict(share='share18',out='2026-12-25_InsuranceAgents_HappyWithMyAgent_Skit',base='skit',SW=12.0,F=17.15,speech=21.75,
+V['f2']=dict(share='share18',out='2026-12-25_InsuranceAgents_HappyWithMyAgent_Skit',base='skit',SW=12.1,punch=(59/30,142/30),F=16.85,speech=21.75,
  fix={0:"You're",'one,':'one'},zones=[[0,1478],[17.3,1050]],hide=[[0,12.18]],end=('Give them a reason<br>to compare.',TRUST),
  css='''#lbT,#lbB{position:absolute;left:0;width:1080px;height:120px;background:#000;z-index:40}#lbT{top:0}#lbB{bottom:0}
 #bub{left:44px;top:275px;max-width:640px;background:#fff;color:#1d2330;border-radius:34px;padding:24px 32px;font-size:44px;font-weight:800;line-height:1.2;box-shadow:0 14px 36px rgba(0,0,0,.4)}
@@ -23,9 +23,9 @@ V['f2']=dict(share='share18',out='2026-12-25_InsuranceAgents_HappyWithMyAgent_Sk
 <div id="lt" class="abs hook" style="text-align:left;width:800px;left:140px;top:1288px;padding:16px 28px"><div class="k">🛡️ INSURANCE AGENTS</div><div class="h" style="font-size:44px"><i>😌 "Happy with my agent"</i></div></div>
 {WM}{hero('h4','🎁','<span>35</span> incentives,','one membership')}{STAT35}<div id="lbT"></div><div id="lbB"></div>''',
  pre='''const SUBS=[[0,1.95,"You're happy with your current agent?"],[1.98,4.6,"That's great, I'm not asking you to switch today."],[4.7,7.05,"Just let me run some insurance quotes for you."],[7.08,9.2,"Come in for a quote review this week,"],[9.2,11.95,"and you'll get a $100 dining certificate."]];''',
- js='''const s=SUBS.find(x=>t>=x[0]&&t<x[1]);$("sub").textContent=s?s[2]:"";const o=P(t,12,.3);$("lbT").style.transform=`translateY(${-o*100}%)`;$("lbB").style.transform=`translateY(${o*100}%)`;
+ js='''const s=SUBS.find(x=>t>=x[0]&&t<x[1]);$("sub").textContent=s?s[2]:"";const o=P(t,12.1,.3);$("lbT").style.transform=`translateY(${-o*100}%)`;$("lbB").style.transform=`translateY(${o*100}%)`;
  show("bub",t,.4,4.3,"left");show("c1",t,9.6,11.95,"pop",-2);count("c1a",t,9.75,100);show("lt",t,12.2,17.2);show("wm",t,17.25,18.6,"pop");show("h4",t,18.6,21.8);show("stat",t,18.9,21.8);count("num",t,19,35,"")''',
- sfx=[('pop',.35),('pop',9.55),('ding',10.35),('whoosh',12.0),('whoosh',17.1),('whoosh',18.5)])
+ sfx=[('pop',.35),('pop',9.55),('ding',10.35),('whoosh',12.05),('whoosh',16.8),('whoosh',18.5)])
 # ---- 3. SAY THIS, NOT THAT (email) ----
 BAD=(7.06,8.66); GOOD=(11.7,18.02)
 V['f3']=dict(share='share18',out='2026-12-25_BusinessOwners_IllThinkAboutIt_SayThisNotThat',base='pip',speech=23.85,

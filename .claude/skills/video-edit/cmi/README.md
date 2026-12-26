@@ -14,3 +14,8 @@ Needs: `pip install faster-whisper opencv-python-headless onnxruntime pillow`.
 
 Before building, check each raw's first 50 ms: if it is already at speech level the recording started mid-word.
 Rebuild the word from a clean copy in the same take (see `batches/2026_12_25_fix_f1_audio.py`). Whisper will not flag it.
+
+**Take joins (do this every time).** Gabe trims takes together in CapCut, so his head snaps at each join. After `fix_stutter.py`, find the joins (big single-frame
+differences in the pauses, look at a frame strip), then `python3 smooth_cuts.py smooth_src.mov smooth.mov j1,j2,...`. Joins under full-screen graphics can stay.
+If the hands change pose, use `punch=(start,end)` in the skit base (closer shot) instead. Put the skit's color switch exactly on the join.
+Fill audio gaps only with real silence from the same take (check a spectrogram: no voice lines).
