@@ -12,6 +12,29 @@ V['f1']=dict(css='''.cal{display:inline-block;width:250px;height:225px;border-ra
  js='''show("hk",t,1.35,5.55);show("h1",t,5.65,7.71);show("h2",t,7.71,12.36);show("c1",t,9.66,12.36,"pop",-3);count("c1a",t,9.76,100);
  show("h3",t,12.36,15.36);show("wm",t,15.36,17.06,"pop");show("h4",t,17.06,22.3);show("stat",t,17.46,22.3);count("num",t,17.66,18000,"","+")''',
  sfx=[('whoosh',1.25),('whoosh',5.5),('whoosh',7.05),('pop',9.61),('ding',10.36),('whoosh',12.26),('whoosh',15.16),('whoosh',16.96)])
+# Fri 1 v2: new script dubbed in Gabe's own voice; face for "Tax pros." only, then graphics
+def f1b():
+    import json; T=json.load(open(f'{FT}/f1b/lines.json'))  # line starts/ends + word cues written by the dub step
+    a,b,c,d,e,f=[T[k][0] for k in 'abcdef']; q=T['cue']; end=T['f'][1]
+    return dict(share='share18',out='2026-12-25_TaxProfessionals_BookOnThisCall',base='face',F=T['cut'],speech=round(end+.45,2),fix={},zones=[[0,1478],[T['cut']+.05,1050]],
+ end=('Same fee.<br>More booked calls.',T35),
+ css='''#calls{left:110px;top:300px;width:860px}.row{background:#fff;border-radius:34px;padding:26px 34px;margin-bottom:26px;display:flex;align-items:center;gap:28px;box-shadow:0 18px 44px rgba(0,0,0,.4);color:#101521}
+.row .ic{font-size:84px;line-height:1}.row b{display:block;font-size:58px;font-weight:900;letter-spacing:-1px;line-height:1.1}.row small{font-size:32px;font-weight:700;color:#6b7380}.row.bad{background:#d92d20;color:#fff}.row.bad small{color:#ffd9d5}
+#say{left:90px;top:290px;width:900px;background:#fff;color:#101521;border-radius:40px;padding:40px 46px;box-sizing:border-box;box-shadow:0 22px 60px rgba(0,0,0,.45)}#say small{display:block;font-size:32px;font-weight:900;letter-spacing:4px;color:#1FB35B;margin-bottom:16px}
+#say div{font-size:66px;font-weight:900;line-height:1.14;letter-spacing:-1px}#say span{color:#5b3fe0}''',
+ html=f'''<div id="calls" class="abs" style="background:none;box-shadow:none">
+<div class="row" id="r1"><div class="ic">📞</div><div><small>INCOMING CALL</small><b>People call</b></div></div>
+<div class="row" id="r2"><div class="ic">💬</div><div><small>FIRST QUESTION</small><b>"What's your price?"</b></div></div>
+<div class="row bad" id="r3"><div class="ic">❌</div><div><small>CALL ENDED</small><b>Never booked</b></div></div></div>
+{hero('h1','🎁','Give them a reason to book','before they hang up')}
+<div id="say" class="abs"><small>📞 SAY THIS</small><div>"Book your appointment <span>on this call</span>"</div></div>{cert('c1','hotel','left:240px;top:640px;width:600px')}
+{hero('h3','📈','Same fee.','More booked calls.')}{WM}
+{hero('h4','🤝','Trusted by','18,000+ businesses')}<div id="stat" class="abs stat"><div class="k">TRUSTED BY</div><div class="n" id="num">0</div><div class="s">businesses for over 20 years</div></div>''',
+ js=f'''show("calls",t,{a-.1},{b-.12});show("r1",t,{q['call']-.05},{b+9},"left");show("r2",t,{q['ask']-.05},{b+9},"left");show("r3",t,{q['never']-.05},{b+9},"pop");
+ show("h1",t,{b-.12},{c-.12});show("say",t,{c-.12},{d-.12});show("c1",t,{q['get']},{d-.12},"pop",-3);count("c1a",t,{q['get']+.12},100);
+ show("h3",t,{d-.12},{e-.12});show("wm",t,{e-.12},{f-.12},"pop");show("h4",t,{f-.12},{end+.45});show("stat",t,{q['num']-.1},{end+.45});count("num",t,{q['num']},18000,"","+")''',
+ sfx=[('whoosh',T['cut']),('pop',q['ask']-.05),('buzz',q['never']),('whoosh',b-.15),('whoosh',c-.15),('pop',q['get']),('ding',q['get']+.7),('whoosh',d-.15),('whoosh',e-.15),('whoosh',f-.15)])
+if os.path.exists(f'{FT}/f1b/lines.json'): V['f1b']=f1b()
 # ---- 2. SKIT ----
 V['f2']=dict(share='share18',out='2026-12-25_InsuranceAgents_HappyWithMyAgent_Skit',base='skit',SW=12.1,punch=(59/30,142/30),F=16.85,speech=21.75,
  fix={0:"You're",'one,':'one'},zones=[[0,1478],[17.3,1050]],hide=[[0,12.18]],end=('Give them a reason<br>to compare.',TRUST),
