@@ -10,6 +10,22 @@ V['s1']=dict(SH,out=D+'InsuranceAgents_NewHomeowners',base='face',F=1.3,speech=2
 {hero('h5','📝','Get your home','insurance quote with us','<div class="pill">GET YOUR QUOTE</div>')}{cert('c1','dining','left:260px;top:1200px')}{hero('h3','🔑','More new homeowners.','More policies.')}{WM}{hero('h4','🎁','<span>35</span> incentives,','one membership')}{STAT35}''',
  js='''show("h1",t,1.45,5.3);show("h2",t,5.3,7.72);show("h5",t,7.72,12.82);show("c1",t,9.9,12.82,"pop",-3);count("c1a",t,10.1,100);show("h3",t,12.82,16.38);show("wm",t,16.38,18.2,"pop");show("h4",t,18.2,21.3);show("stat",t,18.4,21.3);count("num",t,18.5,35,"")''',
  sfx=[('whoosh',1.35),('whoosh',5.2),('whoosh',7.65),('pop',9.85),('ding',10.7),('whoosh',12.75),('whoosh',16.3),('whoosh',18.1)])
+# Sat 1 v2: new script dubbed in Gabe's own voice; face for "Insurance agents." only
+def s1b():
+    T=json.load(open(f'{FT}/s1b/lines.json')); a,b,c,d,e,f=[T[k][0] for k in 'abcdef']; q=T['cue']; end=T['f'][1]; cut=T['cut']
+    return dict(SH,out=D+'InsuranceAgents_BoatsAndRVs',base='face',F=cut,speech=round(end+.45,2),fix={},zones=[[0,1478],[a-.04,1050]],end=('Same clients.<br>More policies.',TRUST),
+ css='''#own{left:110px;top:300px;width:860px}.row{background:#fff;border-radius:34px;padding:24px 34px;margin-bottom:26px;display:flex;align-items:center;gap:30px;box-shadow:0 18px 44px rgba(0,0,0,.4);color:#101521}.row .ic{font-size:96px;line-height:1}.row b{display:block;font-size:58px;font-weight:900;letter-spacing:-1px;line-height:1.1}.row small{font-size:32px;font-weight:800;color:#1a9a4c}.row.q small{color:#d92d20}
+#say{left:90px;top:290px;width:900px;background:#fff;color:#101521;border-radius:40px;padding:40px 46px;box-sizing:border-box;box-shadow:0 22px 60px rgba(0,0,0,.45)}#say small{display:block;font-size:32px;font-weight:900;letter-spacing:4px;color:#1FB35B;margin-bottom:16px}#say div{font-size:64px;font-weight:900;line-height:1.14;letter-spacing:-1px}#say span{color:#c26a05}''',
+ html=f'''<div id="own" class="abs"><div class="row" id="r1"><div class="ic">🚗</div><div><small>ALREADY INSURED WITH YOU</small><b>Your auto clients</b></div></div>
+<div class="row q" id="r2"><div class="ic">🚤</div><div><small>THEY ALSO OWN</small><b>Boats</b></div></div><div class="row q" id="r3"><div class="ic">🚐</div><div><small>THEY ALSO OWN</small><b>RVs</b></div></div></div>
+{hero('h1','🙋','Own a boat or RV?','Ask them.')}
+<div id="say" class="abs"><small>💬 SAY THIS</small><div>"Get insurance quotes<br>on your <span>boat or RV</span><br>this month"</div></div>{cert('c1','dining','left:240px;top:700px;width:600px')}
+{hero('h3','📋','Same clients.','More policies.')}{WM}{hero('h4','🎁','<span>35</span> incentives,','one membership')}{STAT35}''',
+ js=f'''show("own",t,{cut},{b-.12});show("r1",t,{cut+.1},{b+9},"left");show("r2",t,{q['boats']-.05},{b+9},"left");show("r3",t,{q['rvs']-.05},{b+9},"left");
+ show("h1",t,{b-.12},{c-.12});show("say",t,{c-.12},{d-.12});show("c1",t,{q['get']},{d-.12},"pop",-3);count("c1a",t,{q['get']+.12},100);
+ show("h3",t,{d-.12},{e-.12});show("wm",t,{e-.12},{f-.12},"pop");show("h4",t,{f-.12},{end+.45});show("stat",t,{f},{end+.45});count("num",t,{f+.1},35,"")''',
+ sfx=[('whoosh',cut),('pop',q['boats']-.05),('pop',q['rvs']-.05),('whoosh',b-.15),('whoosh',c-.15),('pop',q['get']),('ding',q['get']+.7),('whoosh',d-.15),('whoosh',e-.15),('whoosh',f-.15)])
+if os.path.exists(f'{FT}/s1b/lines.json'): V['s1b']=s1b()
 # ---- 2. SKIT ----
 V['s2']=dict(SH,out=D+'TravelAdvisors_CheckWithMySpouse_Skit',base='skit',SW=10.66,F=16.6,speech=20.4,fix={},zones=[[0,1478],[16.9,1050]],hide=[[0,10.72]],end=('Give them a reason<br>to call back.',T35),css=FR['f2']['css']+'#sub{text-wrap:balance}',
  html=f'''<div id="bub" class="abs"><small>💬 THE CLIENT</small>"Let me check<br>with my wife first."</div>{strip('c1','dining')}<div id="sub"></div>

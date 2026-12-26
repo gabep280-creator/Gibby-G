@@ -23,3 +23,8 @@ Fill audio gaps only with real silence from the same take (check a spectrogram: 
 **Dubbing new script lines in Gabe's voice** (`voice_dub.py`, then a mix step like `batches/2026_12_25_f1b_dub.py`): `python3 -m venv --system-site-packages tts && tts/bin/pip install chatterbox-tts`,
 run with `HF_HUB_DISABLE_XET=1` (the xet host is blocked here). Make 6 takes a line, keep ones whose transcript is exact and whose voice similarity is about 0.9 or more, use real recordings for any line
 he already said, match tone and level to the mic, and lay room tone underneath. Lips will not match, so stay on graphics during dubbed lines.
+
+## Rewriting a script in Gabe's voice (config driven)
+1. Put the new lines in `lines_in.json` (`{"a": "..."}`) next to `vo/refA.wav` and `vo/refB.wav` (clean clips of his real voice), then run `voice_dub.py A 1,2,3` and `B 1,2,3`.
+2. Pick the takes that transcribe correctly **in context**, not just alone. Generate very short lines ("Ask them.") joined to the line before, then split at the pause.
+3. `dub_mix.py FOOTAGE TAKES config.json` keeps his real opener and any real lines, and matches tone, level and room sound. Example: `batches/2026_12_26_s1b_dub.json`.

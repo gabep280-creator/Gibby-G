@@ -1,0 +1,5 @@
+{"out":"s1b","src":"s1/raw.mov","opener_src":"s1/raw.mov","picture":"s1/smooth.mov","room":[1.11,1.45],"speech":[7.85,15.5],
+"opener_end":1.12,"opener_words":[["Insurance",0.08,0.5],["agents.",0.52,0.92]],"cut":0.95,
+"pick":{"a":"a","b":"b","c":"c","d":"d","f":"f"},"real":{"e":[16.36,17.86]},
+"say":{"a":"Your auto clients own boats and RVs too.","b":"Ask them.","c":"Get insurance quotes on your boat or RV this month and get a $100 Dining Certificate.","d":"Same clients. More policies.","e":"Creative Marketing Incentives.","f":"35 incentives, one membership."},
+"gap":{"a":0.2,"b":0.2,"c":0.34,"d":0.34,"e":0.34,"f":0.3},"cue":{"boats":["boats"],"rvs":["rvs"],"get":["get",1]}}

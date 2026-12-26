@@ -1,13 +1,11 @@
 """Clone takes of new script lines in Gabe's own voice (only his, only when he asks). Usage: voice_dub.py REF seeds, run in a folder holding vo/refREF.wav
 (10-16 s of clean speech, 24 kHz mono, from the same day). About 40 s per line per take on this CPU."""
-import sys,torch,numpy as np,soundfile as sf,time
+import sys,json,torch,numpy as np,soundfile as sf,time
 torch.set_num_threads(2)
 from chatterbox.tts import ChatterboxTTS
 m=ChatterboxTTS.from_pretrained('cpu')
 ref=sys.argv[1]; seeds=[int(x) for x in sys.argv[2].split(',')]
-L=dict(a="People call, ask your price, and never book.",b="Next time, give them a reason to book before they hang up.",
-c="Book your appointment on this call, and get a one hundred dollar Hotel Savings Card.",d="Same fee. More booked calls.",e="Creative Marketing Incentives.",
-f="C M I has been trusted by eighteen thousand plus businesses for over twenty years.")
+L=json.load(open('lines_in.json'))  # {key: spoken text}, numbers written as words
 m.prepare_conditionals(f'vo/ref{ref}.wav',exaggeration=.5)
 for s in seeds:
     for k,t in L.items():
