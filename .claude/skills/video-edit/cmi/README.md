@@ -19,3 +19,7 @@ Rebuild the word from a clean copy in the same take (see `batches/2026_12_25_fix
 differences in the pauses, look at a frame strip), then `python3 smooth_cuts.py smooth_src.mov smooth.mov j1,j2,...`. Joins under full-screen graphics can stay.
 If the hands change pose, use `punch=(start,end)` in the skit base (closer shot) instead. Put the skit's color switch exactly on the join.
 Fill audio gaps only with real silence from the same take (check a spectrogram: no voice lines).
+
+**Dubbing new script lines in Gabe's voice** (`voice_dub.py`, then a mix step like `batches/2026_12_25_f1b_dub.py`): `python3 -m venv --system-site-packages tts && tts/bin/pip install chatterbox-tts`,
+run with `HF_HUB_DISABLE_XET=1` (the xet host is blocked here). Make 6 takes a line, keep ones whose transcript is exact and whose voice similarity is about 0.9 or more, use real recordings for any line
+he already said, match tone and level to the mic, and lay room tone underneath. Lips will not match, so stay on graphics during dubbed lines.
