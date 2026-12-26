@@ -1,0 +1,37 @@
+<svg id="toon" style="position:absolute;left:560px;top:820px" width="560" height="1100" viewBox="0 0 560 1100">
+  <g stroke="#1b1b1b" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+    <!-- legs -->
+    <path d="M190 760 L175 1060 L255 1060 L265 800 Z" fill="#2b2b30"/>
+    <path d="M300 800 L310 1060 L390 1060 L375 760 Z" fill="#2b2b30"/>
+    <path d="M160 1055 h105 v35 h-120 z" fill="#111"/><path d="M300 1055 h105 l15 35 h-120 z" fill="#111"/>
+    <!-- body / blazer -->
+    <path d="M150 470 Q140 430 190 410 L370 410 Q420 430 410 470 L395 800 L165 800 Z" fill="#26262b"/>
+    <path d="M240 412 L280 560 L320 412 Z" fill="#111"/>
+    <path d="M240 412 L262 520 L215 470 Z" fill="#3a3a40"/><path d="M320 412 L298 520 L345 470 Z" fill="#3a3a40"/>
+    <!-- right arm down holding hip -->
+    <path d="M405 470 Q470 600 430 720 L395 710 Q420 610 380 520 Z" fill="#26262b"/>
+    <circle cx="410" cy="725" r="30" fill="#f1c5a2"/>
+    <g id="arm"><!-- left arm raised pointing at board with chalk -->
+    <path d="M160 470 Q90 400 40 300 L80 280 Q130 370 200 430 Z" fill="#26262b"/>
+    <circle cx="55" cy="280" r="32" fill="#f1c5a2"/>
+    <rect x="18" y="232" width="16" height="48" rx="6" fill="#fff" transform="rotate(-35 26 256)"/>
+    </g><!-- neck + head -->
+    <rect x="250" y="350" width="60" height="70" fill="#e9b893"/>
+    <path d="M190 220 Q190 120 280 115 Q370 120 370 220 L365 300 Q350 380 280 385 Q210 380 195 300 Z" fill="#f1c5a2"/>
+    <!-- beard -->
+    <path d="M198 280 Q205 380 280 388 Q355 380 362 280 Q340 330 280 335 Q220 330 198 280 Z" fill="#3b2a20"/>
+    <path d="M245 318 Q280 300 315 318 Q280 330 245 318 Z" fill="#3b2a20"/>
+    <!-- mouth (open, talking) -->
+    <path id="mouth" d="M258 340 Q280 365 302 340 Z" fill="#7a2a2a" stroke-width="6"/>
+    <!-- hair -->
+    <path d="M180 215 Q160 120 230 85 Q260 55 300 70 Q360 55 385 120 Q400 170 372 215 Q360 160 320 150 Q300 175 260 160 Q230 175 205 160 Q190 185 180 215 Z" fill="#2a1d16"/>
+    <!-- ears -->
+    <ellipse cx="190" cy="250" rx="16" ry="26" fill="#f1c5a2"/><ellipse cx="370" cy="250" rx="16" ry="26" fill="#f1c5a2"/>
+  </g>
+  <!-- eyes / brows -->
+  <ellipse id="eL" cx="245" cy="240" rx="11" ry="14" fill="#1b1b1b"/><ellipse id="eR" cx="315" cy="240" rx="11" ry="14" fill="#1b1b1b"/>
+  <circle cx="249" cy="235" r="4" fill="#fff"/><circle cx="319" cy="235" r="4" fill="#fff"/>
+  <path d="M222 212 Q245 200 266 210" fill="none" stroke="#2a1d16" stroke-width="10" stroke-linecap="round"/>
+  <path d="M294 208 Q315 198 338 210" fill="none" stroke="#2a1d16" stroke-width="10" stroke-linecap="round"/>
+  <path d="M280 255 Q272 285 284 292" fill="none" stroke="#c98d6a" stroke-width="6" stroke-linecap="round"/>
+</svg>
