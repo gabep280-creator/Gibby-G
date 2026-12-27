@@ -18,10 +18,11 @@ V['u1']=dict(SH,out=D+'TravelAdvisors_BalconyUpgrade',base='face',F=1.25,speech=
  show("h3",t,10,12.42);show("wm",t,12.42,14.1,"pop");show("h4",t,14.1,17.35);show("stat",t,14.3,17.35);count("num",t,14.4,35,"")''',
  sfx=[('whoosh',1.25),('pop',2.45),('whoosh',4.15),('whoosh',5.65),('pop',7.45),('ding',8.25),('whoosh',9.95),('whoosh',12.35),('whoosh',14.05)])
 # Sun 1 v2 (Gabe's note): "Same client, bigger booking." cut out (2.3 s, 9.935-12.225 of u1/raw.mov), certificate straight to the logo, new end card
-V['u1b']=dict(V['u1'],speech=14.95,end=('Better trip.<br>Bigger booking.',TRUST),html=V['u1']['html'].replace(hero('h3','📈','Same client.','Bigger booking.'),''),
- js='''show("cab",t,1.25,4.2);show("r1",t,1.35,40,"left");show("r2",t,2.5,40,"left");show("h1",t,4.2,5.72);show("say",t,5.72,9.95);show("c1",t,7.5,9.95,"pop",-3);count("c1a",t,7.65,100);
- show("wm",t,9.95,11.8,"pop");show("h4",t,11.8,15.05);show("stat",t,12,15.05);count("num",t,12.1,35,"")''',
- sfx=[('whoosh',1.25),('pop',2.45),('whoosh',4.15),('whoosh',5.65),('pop',7.45),('ding',8.25),('whoosh',9.9),('whoosh',11.75)])
+# plus the line the take join swallowed, voiced to Gabe's wording: "Give your client a reason to upgrade." (2026_12_27_sun1_insert_line.py, +1.58 s)
+V['u1b']=dict(V['u1'],speech=16.5,end=('Better trip.<br>Bigger booking.',TRUST),html=V['u1']['html'].replace(hero('h3','📈','Same client.','Bigger booking.'),'').replace('Give them a<','Give your client a<'),
+ js='''show("cab",t,1.25,4.15);show("r1",t,1.35,40,"left");show("r2",t,2.5,40,"left");show("h1",t,4.15,6.8);show("say",t,6.8,11.53);show("c1",t,9.08,11.53,"pop",-3);count("c1a",t,9.23,100);
+ show("wm",t,11.53,13.38,"pop");show("h4",t,13.38,16.6);show("stat",t,13.58,16.6);count("num",t,13.68,35,"")''',
+ sfx=[('whoosh',1.25),('pop',2.45),('whoosh',4.1),('whoosh',6.75),('pop',9.03),('ding',9.83),('whoosh',11.48),('whoosh',13.33)])
 # ---- 2. SKIT ----
 V['u2']=dict(SH,out=D+'BusinessOwners_ShoppingAround_Skit',base='skit',SW=10.8,F=17.0,speech=22.0,fix={'one,':'one'},zones=[[0,1478],[17.3,1050]],hide=[[0,10.85]],end=('Give them a strong<br>reason to come back.',TRUST),css=FR['f2']['css']+'#sub{text-wrap:balance}',
  html=f'''<div id="bub" class="abs"><small>💬 THE CUSTOMER</small>"I want to get a few<br>more quotes first."</div>{strip('c1','hotel')}<div id="sub"></div>
