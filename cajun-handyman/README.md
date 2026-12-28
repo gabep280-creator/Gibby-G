@@ -18,12 +18,12 @@ npm run preview   # http://localhost:4321
 
 ## Before launch
 
-1. Create the D1 database, put its id in `wrangler.jsonc`, then run `npx wrangler d1 migrations apply cajun-leads --remote`.
+1. The lead database and its table are created automatically.
    Set the `RESEND_API_KEY` secret and verify the sending domain to turn on email alerts. Without it, leads are saved but nobody is notified.
 2. Add `googleProfileUrl`, `googleMapsEmbedUrl` and `socialUrls`.
 3. Add real customer reviews to `reviews`. Never make these up.
 4. Confirm the photo licenses, or replace the stock photos with real job photos.
-5. Deploy to Cloudflare from this folder with `npx wrangler deploy`. The workers.dev test address is kept out of search results.
+5. Deploy to Cloudflare by importing the repo (root directory `cajun-handyman`, deploy command `npx wrangler deploy`). The workers.dev test address is kept out of search results.
 
 ## SEO structure
 

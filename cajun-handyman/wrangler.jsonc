@@ -4,7 +4,7 @@
   "compatibility_date": "2026-12-01",
   "build": { "command": "node build.mjs" },
   "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page" },
-  // Replace database_id with the real one after `wrangler d1 create cajun-leads`.
-  "d1_databases": [{ "binding": "DB", "database_name": "cajun-leads", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }],
+  // No database_id: Cloudflare creates the database on the first deploy.
+  "d1_databases": [{ "binding": "DB", "database_name": "cajun-leads" }],
   "vars": { "LEAD_TO": "Mason@CajunHandymanSolutions.com", "LEAD_FROM": "Website <quotes@cajunhandymansolutions.com>" }
 }
