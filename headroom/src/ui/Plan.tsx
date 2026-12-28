@@ -1,0 +1,215 @@
+import { useMemo, useState } from "react";
+import { assign, assignMany, enterDue, skipDue } from "../actions";
+import type { Budget, CatMonth, MonthView } from "../engine/budget";
+import { addMonths, fmtDay, fmtMonth, fmtMonthShort, monthOf } from "../engine/dates";
+import { forecast } from "../engine/forecast";
+import { evalAmount, money, money0, plain } from "../engine/money";
+import { dueMonth, needed, planFunding, type Changes } from "../engine/targets";
+import { CARD_GROUP, uid, type Category, type State } from "../engine/types";
+import { edit } from "../store";
+import type { Ctx } from "./App";
+import { Dialog, Field, Icon } from "./bits";
+import { CategoryDialog, GroupDialog, MoveDialog } from "./CategoryDialog";
+
+export function Plan({ ctx, month, setMonth, budget, loose }: {
+  ctx: Ctx; month: string; setMonth: (m: string) => void; budget: Budget; loose: number;
+}) {
+  const { s, today, go } = ctx;
+  const v = budget.months[month] ?? empty(s, month);
+  const [cat, setCat] = useState<string | null>(null);
+  const [group, setGroup] = useState<string | null>(null);
+  const [move, setMove] = useState<string | null>(null);
+  const [auto, setAuto] = useState(false);
+  const [adding, setAdding] = useState<string | null>(null);
+  const [onlyShort, setOnlyShort] = useState(false);
+  const f = useMemo(() => forecast(s, today, 60, { everyday: true }), [s, today]);
+  const due = s.schedules.filter((x) => x.next <= today);
+  const over = s.cats.filter((c) => (v.cats[c.id]?.available ?? 0) < 0);
+  const short = s.cats.reduce((x, c) => x + (c.hidden ? 0 : needed(c, v)), 0);
+  const isNow = month === monthOf(today);
+
+  return (
+    <>
+      <section className="band">
+        <div className="months">
+          <button type="button" className="square" aria-label="Previous month" onClick={() => setMonth(addMonths(month, -1))}><Icon name="left" /></button>
+          <h1>{fmtMonth(month)}</h1>
+          <button type="button" className="square" aria-label="Next month" onClick={() => setMonth(addMonths(month, 1))}><Icon name="right" /></button>
+          {!isNow && <button type="button" className="on-blue plain" onClick={() => setMonth(monthOf(today))}>Today</button>}
+        </div>
+        <div className="figures">
+          <div>
+            <p className="big num">{money(v.rta)}</p>
+            <p>{v.rta > 0 ? "ready to assign" : v.rta < 0 ? "more assigned than you have. Take some back from an envelope." : "Every dollar has a job"}</p>
+          </div>
+          <button type="button" className="hot" onClick={() => setAuto(true)}>{v.rta > 0 ? "Assign money" : "Adjust plan"}</button>
+          <a className="low" href="#forecast">
+            <span>Lowest cash in the next 60 days</span>
+            <b className="num">{money0(f.low.value)} on {fmtDay(f.low.date)}</b>
+          </a>
+        </div>
+      </section>
+
+      <div className="page">
+        {isNow && due.length > 0 && (
+          <section className="notice">
+            <p><b>{due.length === 1 ? "1 scheduled item is due" : `${due.length} scheduled items are due`}</b></p>
+            {due.map((x) => (
+              <div key={x.id} className="line">
+                <span>{x.payee} <small>{fmtDay(x.next)}</small></span><span className="num">{money(x.amount)}</span>
+                <button type="button" onClick={() => enterDue([x.id])}>Enter</button><button type="button" className="ghost" onClick={() => skipDue(x.id)}>Skip</button>
+              </div>
+            ))}
+            {due.length > 1 && <button type="button" className="link" onClick={() => enterDue(due.map((x) => x.id))}>Enter all</button>}
+          </section>
+        )}
+        <div className="chips">
+          {loose > 0 && <button type="button" onClick={() => go("activity", { loose: true })}><Icon name="warn" />{loose === 1 ? "1 transaction needs" : `${loose} transactions need`} a category</button>}
+          {over.length > 0 && <button type="button" onClick={() => setMove(over[0].id)}><Icon name="warn" />Cover {over[0].name}, {money(-v.cats[over[0].id].available)} over{over.length > 1 ? ` (and ${over.length - 1} more)` : ""}</button>}
+          {short > 0 && <button type="button" aria-pressed={onlyShort} onClick={() => setOnlyShort(!onlyShort)}>{money0(short)} short of targets</button>}
+          {short === 0 && onlyShort && <button type="button" aria-pressed onClick={() => setOnlyShort(false)}>Show all envelopes</button>}
+        </div>
+
+        <div className="plan" role="table" aria-label={"Plan for " + fmtMonth(month)}>
+          <div className="plan-row head" role="row">
+            <span role="columnheader">Envelope</span><span role="columnheader">Assigned</span><span role="columnheader" className="act">Activity</span><span role="columnheader">Available</span>
+          </div>
+          {s.groups.map((g) => {
+            const list = s.cats.filter((c) => c.groupId === g.id && !c.hidden);
+            const shown = onlyShort ? list.filter((c) => needed(c, v) > 0 || (v.cats[c.id]?.available ?? 0) < 0) : list;
+            if (onlyShort && !shown.length) return null;
+            const sum = (k: "assigned" | "activity" | "available") => list.reduce((x, c) => x + (v.cats[c.id]?.[k] ?? 0), 0);
+            return (
+              <div key={g.id} role="rowgroup">
+                <div className="plan-row group" role="row">
+                  <span role="cell"><button type="button" className="text" onClick={() => setGroup(g.id)}>{g.name}</button></span>
+                  <span role="cell" className="num">{money0(sum("assigned"))}</span>
+                  <span role="cell" className="num act">{money0(sum("activity"))}</span>
+                  <span role="cell" className="num">{money0(sum("available"))}</span>
+                </div>
+                {shown.map((c) => (
+                  <Row key={c.id + month} c={c} v={v} onOpen={() => setCat(c.id)} onMove={() => setMove(c.id)}
+                    onActivity={() => go("activity", c.cardId ? { accountId: c.cardId, month } : { catId: c.id, month })} />
+                ))}
+                {g.id !== CARD_GROUP && !onlyShort && <button type="button" className="link add-cat" onClick={() => setAdding(g.id)}>Add envelope</button>}
+              </div>
+            );
+          })}
+        </div>
+        <p className="foot">
+          <button type="button" className="link" onClick={() => setAdding("")}>Add group</button>
+          {s.cats.some((c) => c.hidden) && <> Hidden: {s.cats.filter((c) => c.hidden).map((c) => <button type="button" className="link" key={c.id} onClick={() => setCat(c.id)}>{c.name}</button>)}</>}
+        </p>
+      </div>
+
+      {cat && s.cats.some((c) => c.id === cat) && <CategoryDialog ctx={ctx} id={cat} v={v} onClose={() => setCat(null)} onMove={() => { setCat(null); setMove(cat); }} />}
+      {group && s.groups.some((g) => g.id === group) && <GroupDialog s={s} id={group} onClose={() => setGroup(null)} />}
+      {move && <MoveDialog key={move} s={s} v={v} id={move} onClose={() => setMove(null)} />}
+      {auto && <AutoDialog s={s} v={v} budget={budget} onClose={() => setAuto(false)} />}
+      {adding !== null && <AddDialog groupId={adding} onClose={() => setAdding(null)} />}
+    </>
+  );
+}
+
+const empty = (s: State, month: string): MonthView => ({
+  month, income: 0, assigned: 0, spent: 0, base: 0, rta: 0, cashOver: 0, uncategorized: 0,
+  cats: Object.fromEntries(s.cats.map((c) => [c.id, { carry: 0, assigned: 0, activity: 0, available: 0, cashOver: 0, creditOver: 0 }])),
+});
+
+export function status(c: Category, v: MonthView): { text: string; tone: "good" | "warn" | "bad" | "none"; fill: number } {
+  const r = v.cats[c.id];
+  if (r.available < 0) return { text: r.creditOver && !r.cashOver ? "Overspent on a card" : "Overspent", tone: "bad", fill: 1 };
+  const t = c.target, n = needed(c, v);
+  if (!t) return { text: "", tone: r.available ? "good" : "none", fill: 0 };
+  if (t.kind === "by") {
+    const due = dueMonth(c, v.month);
+    const when = due ? ` by ${fmtMonthShort(due)} ${due.slice(0, 4) !== v.month.slice(0, 4) ? due.slice(0, 4) : ""}`.trimEnd() : "";
+    return { text: n ? `${money0(n)} more this month, ${money0(t.amount)}${when}` : `${money0(r.available)} of ${money0(t.amount)}${when}`, tone: n ? "warn" : "good", fill: Math.min(1, r.available / t.amount) };
+  }
+  const have = t.kind === "monthly" ? r.assigned : r.carry + r.assigned;
+  return { text: n ? `${money0(n)} more needed` : r.activity < 0 ? `${money0(-r.activity)} spent` : "Funded", tone: n ? "warn" : r.available ? "good" : "none", fill: Math.min(1, Math.max(0, have / t.amount)) };
+}
+
+function Row({ c, v, onOpen, onMove, onActivity }: { c: Category; v: MonthView; onOpen: () => void; onMove: () => void; onActivity: () => void }) {
+  const r: CatMonth = v.cats[c.id];
+  const [text, setText] = useState<string | null>(null);
+  const st = status(c, v);
+  const commit = () => {
+    if (text === null) return;
+    const n = text.trim() ? evalAmount(text) : 0;
+    if (n !== null && n !== r.assigned) assign(v.month, c.id, n);
+    setText(null);
+  };
+  return (
+    <div className="plan-row" role="row">
+      <span role="cell">
+        <button type="button" className="text name" onClick={onOpen}>{c.name}</button>
+        {(st.text || c.target) && <small>{st.text}</small>}
+        {c.target && <i className={"meter " + st.tone}><i style={{ width: st.fill * 100 + "%" }} /></i>}
+      </span>
+      <span role="cell">
+        <input className="num assign" inputMode="decimal" autoComplete="off" aria-label={`Assigned to ${c.name}`}
+          value={text ?? money(r.assigned)}
+          onFocus={(e) => { setText(r.assigned ? plain(r.assigned) : ""); const el = e.target; setTimeout(() => el.select(), 0); }}
+          onChange={(e) => setText(e.target.value)} onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") { setText(null); const el = e.currentTarget; setTimeout(() => el.blur(), 0); }
+            if (e.key === "Enter" || e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              const all = [...document.querySelectorAll<HTMLInputElement>(".assign")];
+              const next = all[all.indexOf(e.currentTarget) + (e.key === "ArrowUp" ? -1 : 1)];
+              if (next) next.focus(); else e.currentTarget.blur();
+            }
+          }} />
+      </span>
+      <span role="cell" className="act"><button type="button" className="text num" onClick={onActivity} aria-label={`${c.name} activity ${money(r.activity)}`}>{money(r.activity)}</button></span>
+      <span role="cell"><button type="button" className={"pill num " + st.tone} onClick={onMove} aria-label={`${c.name}: ${money(r.available)} available${st.tone === "bad" ? ", overspent" : ""}. Move money`}>{money(r.available)}</button></span>
+    </div>
+  );
+}
+
+function AutoDialog({ s, v, budget, onClose }: { s: State; v: MonthView; budget: Budget; onClose: () => void }) {
+  const fund = planFunding(s, v);
+  const diff = (want: (c: Category) => number): Changes =>
+    Object.fromEntries(s.cats.filter((c) => !c.hidden).map((c) => [c.id, want(c) - v.cats[c.id].assigned] as const).filter(([, n]) => n));
+  const past = [1, 2, 3].map((i) => budget.months[addMonths(v.month, -i)]).filter(Boolean);
+  const last = past[0];
+  const options: [string, string, Changes, string][] = [
+    ["Fund what matters first", fund.total ? `Covers overspending, then targets, starting with the bills due soonest.${fund.short ? ` ${money0(fund.short)} will still be short.` : ""}` : "Nothing needs funding, or there is no money to assign.", fund.add, "Targets funded"],
+    ["Same as last month", "Match what you assigned last month.", last ? diff((c) => last.cats[c.id]?.assigned ?? 0) : {}, "Copied last month"],
+    ["What you usually spend", "Average spending over the last three months.", past.length ? diff((c) => (c.cardId ? v.cats[c.id].assigned : Math.max(0, Math.round(-past.reduce((x, m) => x + (m.cats[c.id]?.activity ?? 0), 0) / past.length)))) : {}, "Assigned your average"],
+    ["Start this month over", "Take back everything assigned this month.", diff(() => 0), "Month cleared"],
+  ];
+  return (
+    <Dialog title={v.rta >= 0 ? `${money(v.rta)} to assign` : `${money(-v.rta)} over-assigned`} onClose={onClose}>
+      <div className="options">
+        {options.map(([name, text, add, done]) => {
+          const n = Object.values(add).reduce((x, y) => x + y, 0);
+          return (
+            <button type="button" key={name} disabled={!Object.keys(add).length} onClick={() => { assignMany(v.month, add, done); onClose(); }}>
+              <b>{name}</b><span className="num">{n > 0 ? "+" : ""}{money(n)}</span><small>{text}</small>
+            </button>
+          );
+        })}
+      </div>
+    </Dialog>
+  );
+}
+
+function AddDialog({ groupId, onClose }: { groupId: string; onClose: () => void }) {
+  const [name, setName] = useState("");
+  return (
+    <Dialog title={groupId ? "Add envelope" : "Add group"} onClose={onClose}>
+      <form onSubmit={(e) => {
+        e.preventDefault();
+        const n = name.trim();
+        if (!n) return;
+        edit((s) => { if (groupId) s.cats.push({ id: uid(), groupId, name: n }); else s.groups.push({ id: uid(), name: n }); }, `${n} added`);
+        onClose();
+      }}>
+        <Field label="Name"><input autoFocus value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <footer><button type="submit" className="primary" disabled={!name.trim()}>Add</button></footer>
+      </form>
+    </Dialog>
+  );
+}
