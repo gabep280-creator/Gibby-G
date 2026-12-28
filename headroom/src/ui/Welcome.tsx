@@ -66,7 +66,7 @@ function Setup({ onClose }: { onClose: () => void }) {
     }
     if (!s.groups.length) s.groups.push({ id: uid(), name: "My envelopes" });
     for (const r of list) addAccount(s, r.name.trim(), r.type, r.type === "credit" ? -Math.abs(r.balance!) || 0 : r.balance!);
-    location.hash = "plan";
+    location.hash = "paydays";
     replace(s);
   };
   return (

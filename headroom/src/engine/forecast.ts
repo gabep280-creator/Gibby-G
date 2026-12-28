@@ -9,10 +9,12 @@ export interface Forecast { start: Cents; points: Point[]; low: Point; everyday:
 export const normPayee = (p: string) =>
   p.toLowerCase().replace(/[#*]?\d{2,}/g, " ").replace(/[^a-z& ]+/g, " ").replace(/\s+/g, " ").trim();
 
-/** Average spent per day on things that are not scheduled, over the last 60 days. */
+/** Average spent per day on things that are not scheduled, over the last 60 days. An envelope with a
+ * scheduled bill is left out whatever the payee is called, so it is not counted twice. */
 export function everydaySpend(s: State, today: string): Cents {
   const acct = new Map(s.accounts.map((a) => [a.id, a]));
   const planned = new Set(s.schedules.map((x) => normPayee(x.payee)));
+  const billed = new Set(s.schedules.filter((x) => x.amount < 0 && x.catId).map((x) => x.catId));
   const from = addDays(today, -60);
   let sum = 0, first = today;
   for (const t of s.txs) {
@@ -21,7 +23,7 @@ export function everydaySpend(s: State, today: string): Cents {
     if (t.date <= from || t.opening || planned.has(normPayee(t.payee))) continue;
     for (const l of legs(t, acct)) {
       const a = acct.get(l.accountId);
-      if (l.internal || l.catId === RTA || !a || a.type === "tracking") continue;
+      if (l.internal || l.catId === RTA || billed.has(l.catId) || !a || a.type === "tracking") continue;
       sum -= l.amount;
     }
   }

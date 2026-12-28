@@ -5,6 +5,7 @@ import { addMonths, dayInMonth, nextDate } from "../src/engine/dates";
 import { everydaySpend, findRecurring, forecast } from "../src/engine/forecast";
 import { evalAmount, toCents } from "../src/engine/money";
 import { parseQuick } from "../src/engine/parse";
+import { nextDue, payPlan, perCheck } from "../src/engine/paycheck";
 import { ageOfMoney, flow, netWorth } from "../src/engine/reports";
 import { sampleBudget } from "../src/engine/sample";
 import { canon, fromShards, toShards } from "../src/engine/shards";
@@ -183,6 +184,64 @@ describe("forecast", () => {
     q.txs = ["2026-01-06", "2026-02-06", "2026-03-06"].map((date, i) => tx({ date, payee: "Streamly #88" + i, amount: i === 2 ? -1899 : -1599, catId: "fun" }));
     expect(findRecurring(q, "2026-03-10")).toMatchObject([{ freq: "monthly", next: "2026-04-06", amount: -1899, was: -1599 }]);
     expect(findRecurring(q, "2026-05-10")).toEqual([]);
+  });
+});
+
+describe("paychecks", () => {
+  const bill = (catId: string, amount: number, next: string, freq: "monthly" | "weekly" | "yearly" = "monthly") =>
+    ({ id: "b" + n++, payee: catId, next, freq, day: Number(next.slice(8)), accountId: "chk", catId, amount: -amount });
+  const pay = (amount: number, next: string) => ({ id: "pay", payee: "Pay", next, freq: "weekly" as const, day: 1, accountId: "chk", catId: RTA, amount });
+  const show = (s: State, day: string, k: number) => payPlan(s, day)!.checks.slice(0, k).map((c) => c.items.map((i) => [i.bill.catId, i.amount]));
+
+  it("turns monthly income into a weekly paycheck", () => {
+    expect(perCheck(433333, "weekly")).toBe(100000);
+    expect(nextDue("2026-01-10", 9)).toBe("2026-02-09");
+    expect(nextDue("2026-01-10", 10)).toBe("2026-01-10");
+    expect(nextDue("2026-02-10", 31)).toBe("2026-02-28");
+  });
+  it("splits each bill over the paydays before it is due, then starts on the next month", () => {
+    const s = base();
+    s.schedules = [pay(100000, "2026-01-02"), bill("food", 90000, "2026-01-20"), bill("fun", 20000, "2026-01-10")];
+    expect(show(s, "2026-01-01", 4)).toEqual([
+      [["fun", 10000], ["food", 30000]], [["fun", 10000], ["food", 30000]], [["food", 30000], ["fun", 5000]], [["fun", 5000], ["food", 18000]],
+    ]);
+  });
+  it("counts what the envelope already holds", () => {
+    const s = base();
+    s.txs = [tx({ amount: 90000, catId: RTA, date: "2026-01-01" })];
+    s.assigned = { "2026-01": { food: 60000 } };
+    s.schedules = [pay(100000, "2026-01-02"), bill("food", 90000, "2026-01-20")];
+    expect(show(s, "2026-01-01", 1)).toEqual([[["food", 10000]]]);
+  });
+  it("pays what is due first and saves ahead for a big bill", () => {
+    const s = base();
+    s.schedules = [pay(30000, "2026-01-02"), bill("fun", 20000, "2026-01-02"), bill("food", 100000, "2026-01-23")];
+    const p = payPlan(s, "2026-01-01")!;
+    expect(p.checks.slice(0, 4).map((c) => c.items.map((i) => i.bill.catId! + i.amount))).toEqual([["fun20000", "food10000"], ["food30000"], ["food30000"], ["food30000"]]);
+    expect(p.shorts.filter((x) => x.due < "2026-02-02")).toEqual([]);
+  });
+  it("says when a bill cannot be met", () => {
+    const s = base();
+    s.schedules = [pay(30000, "2026-01-09"), bill("fun", 5000, "2026-01-05"), bill("food", 40000, "2026-01-12")];
+    expect(payPlan(s, "2026-01-01")!.shorts.slice(0, 2).map((x) => [x.due, x.amount])).toEqual([["2026-01-05", 5000], ["2026-01-12", 10000]]);
+  });
+  it("is only ever short when the paychecks so far truly fall short (random bills)", () => {
+    let seed = 9;
+    const r = (k: number) => (seed = (seed * 48271) % 2147483647) % k;
+    for (let run = 0; run < 200; run++) {
+      const s = base();
+      s.schedules = [pay(20000 + r(60000), `2026-01-0${1 + r(7)}`)];
+      for (let i = 0; i < 5; i++) s.schedules.push(bill(i % 2 ? "food" : "fun", 1000 + r(70000), `2026-01-${10 + r(19)}`, i === 4 ? "yearly" : "monthly"));
+      const p = payPlan(s, "2026-01-01")!;
+      for (const c of p.checks) {
+        expect(c.total + c.left).toBe(c.amount);
+        expect(c.left).toBeGreaterThanOrEqual(0);
+        expect(c.items.reduce((x, i) => x + i.amount, 0)).toBe(c.total);
+        expect(c.items.every((i) => i.due >= c.date)).toBe(true);
+      }
+      const x = p.shorts[0];
+      if (x) expect(p.checks.filter((c) => c.date <= x.due).every((c) => c.left === 0)).toBe(true);
+    }
   });
 });
 

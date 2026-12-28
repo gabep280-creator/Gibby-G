@@ -1,0 +1,173 @@
+import { useMemo, useState } from "react";
+import { addBill, assignMany, canSchedule, enterDue, getPaid, setBill, setPay, skipDue } from "../actions";
+import { computeBudget } from "../engine/budget";
+import { addDays, daysBetween, fmtDay, fmtDayLong, isDate, monthOf } from "../engine/dates";
+import { money, money0 } from "../engine/money";
+import { isBill, payPlan, paySchedule, perCheck, perMonth, type Check } from "../engine/paycheck";
+import type { Category, Cents, Schedule } from "../engine/types";
+import type { Ctx } from "./App";
+import { Amount, Field, Icon, Seg } from "./bits";
+
+const ordinal = (n: number) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
+const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
+const FREQ = { once: "once", weekly: "weekly", biweekly: "every 2 weeks", monthly: "", quarterly: "every 3 months", yearly: "yearly" };
+
+export function Paydays({ ctx }: { ctx: Ctx }) {
+  const { s, today } = ctx;
+  const [count, setCount] = useState(5);
+  const plan = useMemo(() => payPlan(s, today), [s, today]);
+  const rta = useMemo(() => computeBudget(s, monthOf(today)).months[monthOf(today)].rta, [s, today]);
+  const pay = paySchedule(s);
+  const bills = s.schedules.filter((x) => isBill(s, x));
+  const billsMonthly = -bills.reduce((x, b) => x + perMonth(b), 0);
+  const income = pay ? pay.monthly ?? perMonth(pay) : 0;
+  const shown = plan?.checks.slice(0, count) ?? [];
+  const first = shown[0];
+  const until = shown.at(-1)?.date ?? today;
+  const shorts = (plan?.shorts ?? []).filter((x) => x.due <= until);
+  const short = shorts.reduce((x, y) => x + y.amount, 0);
+  const [tab, setTab] = useState<"checks" | "setup">(pay && bills.length ? "checks" : "setup");
+  const cover = () => {
+    let pot = rta;
+    const add: Record<string, Cents> = {};
+    for (const x of shorts) { const n = Math.min(pot, x.amount); if (n > 0) { add[x.bill.catId!] = (add[x.bill.catId!] ?? 0) + n; pot -= n; } }
+    assignMany(monthOf(today), add, "Covered from ready to assign");
+  };
+
+  if (!canSchedule(s)) return <div className="page"><h1>Paydays</h1><p className="empty">Add a checking, savings or cash account on the Accounts screen first.</p></div>;
+  return (
+    <div className="page">
+      <header className="title"><div>
+        <h1>{!pay ? "What to take from each paycheck" : !bills.length ? "Now add your bills" : first?.total ? `Take ${money(first.total)} from your ${fmtDay(first.date)} paycheck` : "Your next paycheck is all yours"}</h1>
+        <p className="lede">{!pay ? "Enter your monthly income and your bills. You’ll see how much to set aside each payday, and which bills it’s for." : !bills.length ? "Give each envelope below its monthly cost and the day it’s due." : <>That leaves {money(first?.left ?? 0)} for everything else.</>}</p>
+      </div>
+        <Seg label="Show" value={tab} onChange={setTab} options={[["checks", "Paychecks"], ["setup", "Income and bills"]]} />
+      </header>
+
+      {tab === "setup" && <PayForm key={(pay?.id ?? "") + pay?.amount + pay?.next + pay?.freq} pay={pay} today={today} />}
+      {tab === "checks" && !(plan && bills.length) && <p className="empty">Fill in your income and at least one bill to see your paychecks here.</p>}
+
+      {tab === "checks" && shorts.length > 0 && (
+        <section className="warnbox" role="status">
+          <b><Icon name="warn" /> Your paychecks don’t cover everything by {fmtDay(until)}</b>
+          {shorts.slice(0, 6).map((x) => <span key={x.bill.id + x.due}>{x.bill.payee}, due {fmtDay(x.due)}: {money(x.amount)} short</span>)}
+          {shorts.length > 6 && <span>And {shorts.length - 6} more</span>}
+          {rta > 0 && <button type="button" onClick={cover}>Use {money(Math.min(rta, short))} you already have</button>}
+          {billsMonthly > income && <span>Your bills come to {money0(billsMonthly)} a month, more than the {money0(income)} you bring in.</span>}
+        </section>
+      )}
+
+      {tab === "checks" && plan && bills.length > 0 && (
+        <section>
+          <h2 style={{ marginBottom: 12 }}>Your next paychecks</h2>
+          <div className="checks">{shown.map((c, i) => <PayCard key={c.date} c={c} next={i === 0} soon={daysBetween(today, c.date) <= 3} />)}</div>
+          {plan.checks.length > count && <button type="button" style={{ marginTop: 14 }} onClick={() => setCount(count + 8)}>Show more paychecks</button>}
+        </section>
+      )}
+
+      {tab === "setup" && <section>
+        <header className="sub"><h2>Bills</h2><span className="num">{money(billsMonthly)} a month</span></header>
+        <div className="bill head"><span>Envelope</span><span>Cost</span><span>Due day</span><span /></div>
+        {s.groups.map((g) => s.cats.filter((c) => c.groupId === g.id && !c.hidden && !c.cardId).map((c) => {
+          const list = bills.filter((x) => x.catId === c.id);
+          return list.length ? list.map((x) => <BillRow key={x.id + x.amount + x.day} c={c} bill={x} ctx={ctx} />) : <BillRow key={c.id} c={c} ctx={ctx} />;
+        }))}
+        <NewBill />
+        {plan && bills.length > 0 && <button type="button" className="primary" style={{ marginTop: 18, display: "flex" }} onClick={() => { setTab("checks"); scrollTo(0, 0); }}>See my paychecks</button>}
+      </section>}
+      <details><summary>How this is worked out</summary>
+        <p>Each bill is split evenly over the paydays between its last due date and its next one, after counting what’s already in its envelope. Bills due soonest get first claim on each paycheck. If a paycheck can’t stretch, the rest moves to other paydays before the due date.</p>
+      </details>
+    </div>
+  );
+}
+
+function PayForm({ pay, today }: { pay?: Schedule; today: string }) {
+  const [monthly, setMonthly] = useState<Cents | null>(pay ? pay.monthly ?? perMonth(pay) : 0);
+  const [freq, setFreq] = useState<"weekly" | "biweekly">(pay?.freq === "biweekly" ? "biweekly" : "weekly");
+  const [next, setNext] = useState(pay?.next ?? "");
+  const ok = !!monthly && monthly > 0 && isDate(next) && next >= addDays(today, -31);
+  const same = pay && monthly === (pay.monthly ?? perMonth(pay)) && freq === pay.freq && next === pay.next;
+  return (
+    <form className="pay-form" onSubmit={(e) => { e.preventDefault(); if (ok) setPay(pay?.id, monthly, freq, next); }}>
+      <Field label="Monthly income, after tax"><Amount id="income" className="num" value={monthly} onChange={setMonthly} /></Field>
+      <Field label="Paid"><select id="pay-freq" value={freq} onChange={(e) => setFreq(e.target.value as "weekly")}><option value="weekly">Every week</option><option value="biweekly">Every 2 weeks</option></select></Field>
+      <Field label="Next payday"><input id="payday" type="date" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
+      <p className="muted" style={{ gridColumn: "1 / -1" }}>{monthly ? <>About <b>{money(perCheck(monthly, freq))}</b> per paycheck: a year of income over {freq === "weekly" ? 52 : 26} paydays.</> : "Use your take-home pay."}</p>
+      {!same && <button type="submit" className="primary" style={{ gridColumn: "1 / -1", justifySelf: "start" }} disabled={!ok}>{pay ? "Update paycheck" : "Save paycheck"}</button>}
+    </form>
+  );
+}
+
+function PayCard({ c, next, soon }: { c: Check; next: boolean; soon: boolean }) {
+  return (
+    <article className={"paycheck" + (next ? " next" : "")}>
+      <header><h3>{fmtDayLong(c.date)}</h3><span className="num">{money(c.amount)}</span></header>
+      <i className="split-bar"><i style={{ width: (c.total / c.amount) * 100 + "%" }} /></i>
+      {c.items.map((i) => (
+        <div className="take" key={i.bill.id + i.due}>
+          <span>{i.bill.payee}<small>due {fmtDay(i.due)}{i.done ? ", fully covered" : ""}</small></span><span className="num">{money(i.amount)}</span>
+        </div>
+      ))}
+      {!c.items.length && <p className="muted">Nothing to set aside.</p>}
+      <div className="sum"><span>Set aside</span><span className="num">{money(c.total)}</span></div>
+      <div className="take"><span>Left for everything else</span><span className="num">{money(c.left)}</span></div>
+      {next && <>
+        <div className="row">
+          <button type="button" className={soon ? "primary" : ""} onClick={() => getPaid(true)}>I got paid</button>
+          <button type="button" className="ghost" onClick={() => getPaid(false)}>Pay is already in Activity</button>
+        </div>
+        <small>Both put these amounts into your envelopes. “I got paid” also records the paycheck.</small>
+      </>}
+    </article>
+  );
+}
+
+function BillRow({ c, bill, ctx }: { c: Category; bill?: Schedule; ctx: Ctx }) {
+  const [amount, setAmount] = useState<Cents | null>(bill ? -bill.amount : 0);
+  const [day, setDay] = useState(bill?.day ?? 0);
+  const monthly = !bill || bill.freq === "monthly";
+  const save = (a: Cents | null, d: number) => {
+    if (a === null || a < 0 || (a && !d)) return;
+    if (bill ? a !== -bill.amount || d !== bill.day : a > 0) setBill(bill?.id, c.id, a, d);
+  };
+  const close = bill && daysBetween(ctx.today, bill.next) <= 7;
+  return (
+    <div className="bill">
+      <span className="what"><b>{c.name}</b>
+        {bill ? <small>{bill.payee !== c.name ? bill.payee + ", " : ""}{bill.next < ctx.today ? "was due" : "next"} {fmtDay(bill.next)}{FREQ[bill.freq] && ", " + FREQ[bill.freq]} <button type="button" className="link" aria-label={`Edit ${bill.payee}`} onClick={() => ctx.open({ schedule: bill })}>Edit</button></small>
+          : amount ? <small className="up">Pick a due day</small> : null}
+      </span>
+      <Amount className="num" aria-label={`Cost of ${bill?.payee ?? c.name}`} value={amount} onChange={setAmount}
+        onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} onBlurCapture={() => save(amount, day)} />
+      {monthly ? <select aria-label={`Due day of ${bill?.payee ?? c.name}`} value={day} onChange={(e) => { const d = Number(e.target.value); setDay(d); save(amount, d); }}>
+        <option value={0} disabled>Day</option>{DAYS.map((d) => <option key={d} value={d}>{ordinal(d)}</option>)}
+      </select> : <span className="num">{fmtDay(bill.next)}</span>}
+      <span className="row">{close && <>
+        <button type="button" onClick={() => enterDue([bill.id])}>Paid</button>
+        <button type="button" className="ghost" title="The payment is already in Activity" onClick={() => skipDue(bill.id)}>Skip</button>
+      </>}</span>
+    </div>
+  );
+}
+
+function NewBill() {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState<Cents | null>(0);
+  const [day, setDay] = useState(1);
+  if (!open) return <button type="button" className="link" onClick={() => setOpen(true)}>Add a bill</button>;
+  return (
+    <form className="pay-form" style={{ marginTop: 14 }} onSubmit={(e) => {
+      e.preventDefault();
+      if (!name.trim() || !amount || amount < 0) return;
+      addBill(name.trim(), amount, day);
+      setName(""); setAmount(0); setOpen(false);
+    }}>
+      <Field label="Bill"><input id="bill-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} /></Field>
+      <Field label="Cost each month"><Amount id="bill-cost" value={amount} onChange={setAmount} /></Field>
+      <Field label="Due day"><select id="bill-day" value={day} onChange={(e) => setDay(Number(e.target.value))}>{DAYS.map((d) => <option key={d} value={d}>{ordinal(d)}</option>)}</select></Field>
+      <div className="row"><button type="submit" className="primary" disabled={!name.trim() || !amount || amount < 0}>Add bill</button><button type="button" className="ghost" onClick={() => setOpen(false)}>Cancel</button></div>
+    </form>
+  );
+}

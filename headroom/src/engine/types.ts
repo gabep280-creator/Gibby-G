@@ -72,6 +72,8 @@ export interface Schedule {
   payee: string;
   catId: string | null;
   amount: Cents;
+  /** On the paycheck: the monthly income it was worked out from. */
+  monthly?: Cents;
 }
 
 export interface State {

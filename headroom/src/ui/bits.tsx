@@ -4,6 +4,7 @@ import { RTA, type Cents, type State } from "../engine/types";
 
 const PATHS = {
   plan: "M4 6h16M4 12h16M4 18h10",
+  paydays: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",
   activity: "M7 7h13l-3-3M17 17H4l3 3",
   forecast: "M3 17l5-6 4 3 8-9M15 5h5v5",
   insights: "M5 20V11M12 20V4M19 20v-6",

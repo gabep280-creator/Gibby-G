@@ -9,12 +9,13 @@ import { Activity, type Filter } from "./Activity";
 import { Icon, type IconName } from "./bits";
 import { ForecastView } from "./Forecast";
 import { Insights } from "./Insights";
+import { Paydays } from "./Paydays";
 import { Plan } from "./Plan";
 import { Settings } from "./Settings";
 import { TxDialog } from "./TxDialog";
 import { Welcome } from "./Welcome";
 
-const VIEWS = [["plan", "Plan"], ["activity", "Activity"], ["forecast", "Forecast"], ["insights", "Insights"], ["accounts", "Accounts"]] as const;
+const VIEWS = [["plan", "Plan"], ["paydays", "Paydays"], ["activity", "Activity"], ["forecast", "Forecast"], ["insights", "Insights"], ["accounts", "Accounts"]] as const;
 type View = (typeof VIEWS)[number][0];
 const readView = (): View => {
   const h = location.hash.slice(1);
@@ -118,6 +119,7 @@ export function App() {
       <main>
         {strip}
         {view === "plan" && <Plan ctx={ctx} month={month} setMonth={setMonth} budget={budget} loose={loose} />}
+        {view === "paydays" && <Paydays ctx={ctx} />}
         {view === "activity" && <Activity ctx={ctx} filter={filter} setFilter={setFilter} bal={bal} />}
         {view === "forecast" && <ForecastView ctx={ctx} />}
         {view === "insights" && <Insights ctx={ctx} />}

@@ -1,8 +1,9 @@
 import { balances, needsCategory } from "./engine/budget";
-import { nextDate, today } from "./engine/dates";
+import { monthOf, nextDate, today } from "./engine/dates";
 import { normPayee } from "./engine/forecast";
+import { nextDue, payPlan, perCheck } from "./engine/paycheck";
 import type { Changes } from "./engine/targets";
-import { CARD_GROUP, uid, type Account, type AccountType, type Cents, type Schedule, type State, type Tx } from "./engine/types";
+import { CARD_GROUP, RTA, uid, type Account, type AccountType, type Cents, type Schedule, type State, type Tx } from "./engine/types";
 import { addCard } from "./engine/ynab";
 import { edit, getBudget } from "./store";
 
@@ -81,6 +82,59 @@ export const enterDue = (ids: string[]) =>
   }, ids.length > 1 ? "Entered the due items" : "Entered");
 export const skipDue = (id: string) =>
   edit((s) => { const x = s.schedules.find((y) => y.id === id); if (x) advance(s, x); }, "Skipped once");
+
+const billAccount = (s: State) => {
+  const open = s.accounts.filter((a) => !a.closed && a.type !== "tracking");
+  return (open.find((a) => a.type === "checking") ?? open.find((a) => a.type !== "credit") ?? open[0])?.id;
+};
+export const canSchedule = (s: State) => !!billAccount(s);
+
+export const setPay = (id: string | undefined, monthly: Cents, freq: "weekly" | "biweekly", next: string) =>
+  edit((s) => {
+    const p = { monthly, amount: perCheck(monthly, freq), freq, next, day: Number(next.slice(8)) };
+    const x = s.schedules.find((y) => y.id === id);
+    if (x) Object.assign(x, p);
+    else s.schedules.push({ id: uid(), payee: "Paycheck", accountId: billAccount(s)!, catId: RTA, ...p });
+  });
+
+/** Sets an envelope's bill. An amount of zero removes it. */
+export const setBill = (id: string | undefined, catId: string, amount: Cents, day: number) =>
+  edit((s) => {
+    const x = s.schedules.find((y) => y.id === id);
+    if (!amount) { s.schedules = s.schedules.filter((y) => y.id !== id); return; }
+    if (x) {
+      x.amount = -amount;
+      if (x.day !== day) { x.day = day; x.next = nextDue(today(), day); }
+    } else s.schedules.push({
+      id: uid(), payee: s.cats.find((c) => c.id === catId)!.name, next: nextDue(today(), day), freq: "monthly", day,
+      accountId: billAccount(s)!, catId, amount: -amount,
+    });
+  }, amount ? undefined : "Bill removed");
+
+export const addBill = (name: string, amount: Cents, day: number) =>
+  edit((s) => {
+    let g = s.groups.find((g) => /bill/i.test(g.name)) ?? s.groups.find((g) => g.id !== CARD_GROUP);
+    if (!g) s.groups.push((g = { id: uid(), name: "Bills" }));
+    const catId = uid();
+    s.cats.push({ id: catId, groupId: g.id, name });
+    s.schedules.push({ id: uid(), payee: name, next: nextDue(today(), day), freq: "monthly", day, accountId: billAccount(s)!, catId, amount: -amount });
+  }, `${name} added`);
+
+/** Payday: records the income (unless it already is) and puts this paycheck's share into each envelope. */
+export const getPaid = (record: boolean) =>
+  edit((s) => {
+    const now = today();
+    const plan = payPlan(s, now);
+    const check = plan?.checks[0];
+    if (!plan || !check) return;
+    const x = s.schedules.find((y) => y.id === plan.pay.id)!;
+    if (record) s.txs.push({
+      id: uid(), date: x.next > now ? now : x.next, accountId: x.accountId, payee: x.payee, amount: x.amount, catId: x.catId, cleared: 0,
+    });
+    const m = monthOf(now);
+    for (const i of check.items) put(s, m, i.bill.catId!, (s.assigned[m]?.[i.bill.catId!] ?? 0) + i.amount);
+    advance(s, x);
+  }, "Paycheck shared out");
 
 export function addAccount(s: State, name: string, type: AccountType, balance: Cents, date = today()): string {
   const id = uid();

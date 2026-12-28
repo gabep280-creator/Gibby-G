@@ -1,0 +1,93 @@
+import { computeBudget } from "./budget";
+import { addDays, dayInMonth, addMonths, monthOf, nextDate } from "./dates";
+import { RTA, type Cents, type Freq, type Schedule, type State } from "./types";
+
+const PER_YEAR: Record<Freq, number> = { once: 0, weekly: 52, biweekly: 26, monthly: 12, quarterly: 4, yearly: 1 };
+
+/** Paychecks do not line up with months, so a year of income is spread over a year of paydays. */
+export const perCheck = (monthly: Cents, freq: Freq): Cents => Math.round((monthly * 12) / PER_YEAR[freq]);
+export const perMonth = (x: { amount: Cents; freq: Freq }): Cents => Math.round((x.amount * PER_YEAR[x.freq]) / 12);
+
+/** The scheduled income the plan is built around. */
+export const paySchedule = (s: State): Schedule | undefined =>
+  s.schedules.find((x) => x.monthly !== undefined) ??
+  s.schedules.filter((x) => x.catId === RTA && x.amount > 0 && x.freq !== "once").sort((a, b) => b.amount - a.amount)[0];
+
+export const isBill = (s: State, x: Schedule) =>
+  x.amount < 0 && !!x.catId && x.catId !== RTA && s.cats.some((c) => c.id === x.catId);
+
+/** The next time a day of the month comes round, today included. */
+export const nextDue = (today: string, day: number) => {
+  const d = dayInMonth(monthOf(today), day);
+  return d >= today ? d : dayInMonth(addMonths(monthOf(today), 1), day);
+};
+
+export interface Item { bill: Schedule; due: string; amount: Cents; /** Nothing more is needed for this due date. */ done: boolean }
+export interface Check { date: string; amount: Cents; total: Cents; left: Cents; items: Item[] }
+export interface Short { bill: Schedule; due: string; amount: Cents }
+export interface PayPlan { pay: Schedule; checks: Check[]; shorts: Short[] }
+
+/**
+ * What to take from each paycheck, and for which bills.
+ *
+ * Each bill is split evenly over the paydays between its last due date and its next one, after counting
+ * what its envelope already holds. Bills are placed in due order. When a paycheck is full, the rest moves
+ * to the other paydays before the due date, so a bill is only short if no arrangement could pay it.
+ */
+export function payPlan(s: State, today: string): PayPlan | null {
+  const pay = paySchedule(s);
+  if (!pay) return null;
+  const end = addDays(today, 400);
+  const checks: Check[] = [];
+  for (let d: string | null = pay.next; d && d <= end; d = nextDate(d, pay.freq, pay.day))
+    checks.push({ date: d, amount: pay.amount, total: 0, left: pay.amount, items: [] });
+
+  const due: { bill: Schedule; due: string; after: string }[] = [];
+  for (const bill of s.schedules) {
+    if (!isBill(s, bill)) continue;
+    let after = "";
+    for (let d: string | null = bill.next; d && d <= end; d = nextDate(d, bill.freq, bill.day)) {
+      due.push({ bill, due: d, after });
+      after = d;
+    }
+  }
+  due.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : a.bill.amount - b.bill.amount));
+
+  const month = monthOf(today);
+  const now = computeBudget(s, month).months[month];
+  const saved = new Map(s.cats.map((c) => [c.id, Math.max(0, now.cats[c.id]?.available ?? 0)]));
+  const shorts: Short[] = [];
+
+  for (const { bill, due: date, after } of due) {
+    const have = Math.min(saved.get(bill.catId!) ?? 0, -bill.amount);
+    saved.set(bill.catId!, (saved.get(bill.catId!) ?? 0) - have);
+    let need = -bill.amount - have;
+    if (!need) continue;
+    // A bill that is overdue, or a payday not entered yet, both count as today.
+    const last = date < today ? today : date;
+    const inTime = checks.filter((c) => (c.date < today ? today : c.date) <= last);
+    const take = new Map<Check, Cents>();
+    const spread = (list: Check[]) => {
+      let open = list.filter((c) => c.left > 0);
+      while (need > 0 && open.length) {
+        const share = Math.floor(need / open.length), extra = need % open.length;
+        open.forEach((c, i) => {
+          const n = Math.min(c.left, share + (i < extra ? 1 : 0));
+          c.left -= n; need -= n;
+          take.set(c, (take.get(c) ?? 0) + n);
+        });
+        open = open.filter((c) => c.left > 0);
+      }
+    };
+    spread(inTime.filter((c) => c.date > after));
+    // Still not enough: save ahead, from the closest earlier paydays first.
+    for (const c of inTime.filter((c) => c.date <= after).reverse()) spread([c]);
+    const used = [...take].filter(([, n]) => n > 0).sort(([a], [b]) => (a.date < b.date ? -1 : 1));
+    used.forEach(([c, amount], i) => {
+      c.total += amount;
+      c.items.push({ bill, due: date, amount, done: !need && i === used.length - 1 });
+    });
+    if (need) shorts.push({ bill, due: date, amount: need });
+  }
+  return { pay, checks, shorts };
+}
