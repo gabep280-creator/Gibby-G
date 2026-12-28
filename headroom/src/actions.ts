@@ -64,6 +64,29 @@ const advance = (s: State, x: Schedule) => {
   if (n) x.next = n;
   else s.schedules = s.schedules.filter((y) => y.id !== x.id);
 };
+/** Side money arrives as income and goes straight into its own bin. */
+function receive(s: State, x: Schedule) {
+  const now = today();
+  const date = x.next > now ? now : x.next;
+  let bin = s.cats.find((c) => c.side);
+  if (!bin) {
+    let g = s.groups.find((g) => g.id !== CARD_GROUP && !/bill/i.test(g.name)) ?? s.groups.find((g) => g.id !== CARD_GROUP);
+    if (!g) s.groups.push((g = { id: uid(), name: "Everyday" }));
+    bin = { id: uid(), groupId: g.id, name: "Side money", side: true };
+    s.cats.push(bin);
+  }
+  delete bin.hidden;
+  s.txs.push({ id: uid(), date, accountId: x.accountId, payee: x.payee, amount: x.amount, catId: RTA, memo: "Side money", cleared: 0 });
+  const m = monthOf(date);
+  put(s, m, bin.id, (s.assigned[m]?.[bin.id] ?? 0) + x.amount);
+  s.schedules = s.schedules.filter((y) => y.id !== x.id);
+}
+export const addSide = (payee: string, amount: Cents, date: string) =>
+  edit((s) => {
+    s.schedules.push({ id: uid(), payee, amount, next: date, freq: "once", day: Number(date.slice(8)), accountId: billAccount(s)!, catId: RTA, side: true });
+  }, `${payee} added`);
+export const setSide = (id: string, amount: Cents) => edit((s) => { s.schedules.find((x) => x.id === id)!.amount = amount; });
+
 /** Records scheduled items that have come due, including any that were missed. */
 export const enterDue = (ids: string[]) =>
   edit((s) => {
@@ -71,6 +94,7 @@ export const enterDue = (ids: string[]) =>
     for (const id of ids) {
       let first = true;
       for (let x = s.schedules.find((y) => y.id === id); x && (first || x.next <= now); x = s.schedules.find((y) => y.id === id)) {
+        if (x.side) { receive(s, x); break; }
         s.txs.push({
           id: uid(), date: x.next > now ? now : x.next, accountId: x.accountId, payee: x.payee, amount: x.amount, catId: x.catId, cleared: 0,
           ...(x.toAccountId ? { toAccountId: x.toAccountId, toCleared: 0 as const } : {}),

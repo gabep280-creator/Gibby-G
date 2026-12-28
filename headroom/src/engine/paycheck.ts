@@ -22,6 +22,21 @@ export const nextDue = (today: string, day: number) => {
   return d >= today ? d : dayInMonth(addMonths(monthOf(today), 1), day);
 };
 
+export interface Week { from: string; to: string }
+/** The weeks (or fortnights) between paydays: what is left of the current one, then each to come. */
+export function payWeeks(pay: Schedule, today: string, count: number): Week[] {
+  const out: Week[] = [];
+  if (pay.next > today) out.push({ from: today, to: addDays(pay.next, -1) });
+  for (let d: string | null = pay.next; d && out.length < count; ) {
+    const after: string | null = nextDate(d, pay.freq, pay.day);
+    if (!after) break;
+    if (after > today) out.push({ from: d, to: addDays(after, -1) });
+    d = after;
+  }
+  return out;
+}
+export const sideIn = (s: State, w: Week) => s.schedules.filter((x) => x.side && x.next >= w.from && x.next <= w.to);
+
 export interface Item { bill: Schedule; due: string; amount: Cents; /** Nothing more is needed for this due date. */ done: boolean }
 export interface Check { date: string; amount: Cents; total: Cents; left: Cents; items: Item[] }
 export interface Short { bill: Schedule; due: string; amount: Cents }

@@ -14,6 +14,7 @@ npm run build    # one self-contained file: dist/index.html
 
 - **Plan**: assign every dollar to an envelope, carry leftovers forward, cover overspending, move money. Targets can be a monthly amount, a refill level, or a total by a date that repeats.
 - **Paydays**: enter monthly income and each bill's cost and due day; see what to take from every paycheck and for which bills. "I got paid" records the income and fills the envelopes.
+- **Side money**: extra income entered per week, kept out of the paycheck plan. When it arrives it goes into its own envelope.
 - **Credit cards**: spending that an envelope covers moves to the card's payment envelope. What it doesn't cover is shown as new debt.
 - **Activity**: type "14.50 coffee at Bean There yesterday", split between envelopes, search, reconcile, and import bank CSV files with duplicate matching.
 - **Forecast**: cash per day for up to 180 days, the low point, "Can I afford it?", and repeating charges (with price rises) found in your history.

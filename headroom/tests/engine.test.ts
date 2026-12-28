@@ -5,7 +5,7 @@ import { addMonths, dayInMonth, nextDate } from "../src/engine/dates";
 import { everydaySpend, findRecurring, forecast } from "../src/engine/forecast";
 import { evalAmount, toCents } from "../src/engine/money";
 import { parseQuick } from "../src/engine/parse";
-import { nextDue, payPlan, perCheck } from "../src/engine/paycheck";
+import { nextDue, payPlan, payWeeks, perCheck, sideIn } from "../src/engine/paycheck";
 import { ageOfMoney, flow, netWorth } from "../src/engine/reports";
 import { sampleBudget } from "../src/engine/sample";
 import { canon, fromShards, toShards } from "../src/engine/shards";
@@ -223,6 +223,17 @@ describe("paychecks", () => {
     expect(p.saved.slice(0, 2).map((i) => [i.bill.catId, i.amount, i.done])).toEqual([["fun", 18000, true], ["food", 3000, false]]);
     // $440 left, over the five paydays from Dec 28 to Jan 25
     expect(p.checks.slice(0, 5).map((c) => c.items.find((i) => i.due === "2026-01-25")?.amount)).toEqual([8800, 8800, 8800, 8800, 8800]);
+  });
+  it("keeps side money out of the paycheck and the bills", () => {
+    const s = base();
+    s.schedules = [pay(69231, "2026-01-05"), bill("food", 47000, "2026-01-25")];
+    const before = payPlan(s, "2026-01-01");
+    s.schedules.push({ id: "v", payee: "Vinted", next: "2026-01-11", freq: "once", day: 11, accountId: "chk", catId: RTA, amount: 900000, side: true });
+    expect(payPlan(s, "2026-01-01")).toEqual(before);
+    const w = payWeeks(s.schedules[0], "2026-01-01", 3);
+    expect(w).toEqual([{ from: "2026-01-01", to: "2026-01-04" }, { from: "2026-01-05", to: "2026-01-11" }, { from: "2026-01-12", to: "2026-01-18" }]);
+    expect(w.map((x) => sideIn(s, x).length)).toEqual([0, 1, 0]);
+    expect(payWeeks(s.schedules[0], "2026-01-05", 1)).toEqual([{ from: "2026-01-05", to: "2026-01-11" }]);
   });
   it("pays what is due first and saves ahead for a big bill", () => {
     const s = base();

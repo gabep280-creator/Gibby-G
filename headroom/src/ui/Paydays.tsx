@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
-import { addBill, assignMany, canSchedule, enterDue, fixEnvelopes, getPaid, setBill, setPay, skipDue } from "../actions";
+import { addBill, addSide, assignMany, canSchedule, enterDue, fixEnvelopes, getPaid, deleteSchedule, setBill, setPay, setSide, skipDue } from "../actions";
 import { computeBudget } from "../engine/budget";
 import { addDays, daysBetween, fmtDay, fmtDayLong, isDate, monthOf } from "../engine/dates";
 import { money, money0 } from "../engine/money";
-import { isBill, payPlan, paySchedule, perCheck, perMonth, type Check } from "../engine/paycheck";
+import { isBill, payPlan, paySchedule, payWeeks, perCheck, perMonth, sideIn, type Check, type Week } from "../engine/paycheck";
 import type { Category, Cents, Schedule } from "../engine/types";
 import type { Ctx } from "./App";
 import { Amount, Field, Icon, Seg } from "./bits";
+import { MoveDialog } from "./CategoryDialog";
 
 const ordinal = (n: number) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
 const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -26,7 +27,7 @@ export function Paydays({ ctx }: { ctx: Ctx }) {
   const until = shown.at(-1)?.date ?? today;
   const shorts = (plan?.shorts ?? []).filter((x) => x.due <= until);
   const short = shorts.reduce((x, y) => x + y.amount, 0);
-  const [tab, setTab] = useState<"checks" | "setup">(pay && bills.length ? "checks" : "setup");
+  const [tab, setTab] = useState<"checks" | "side" | "setup">(pay && bills.length ? "checks" : "setup");
   const unbacked = Object.entries(plan?.unbacked ?? {});
   const held = (plan?.saved ?? []).filter((x) => x.due <= until);
   const cover = () => {
@@ -43,7 +44,7 @@ export function Paydays({ ctx }: { ctx: Ctx }) {
         <h1>{!pay ? "What to take from each paycheck" : !bills.length ? "Now add your bills" : first?.total ? `Take ${money(first.total)} from your ${fmtDay(first.date)} paycheck` : "Your next paycheck is all yours"}</h1>
         <p className="lede">{!pay ? "Enter your monthly income and your bills. You’ll see how much to set aside each payday, and which bills it’s for." : !bills.length ? "Give each envelope below its monthly cost and the day it’s due." : <>That leaves {money(first?.left ?? 0)} for everything else.</>}</p>
       </div>
-        <Seg label="Show" value={tab} onChange={setTab} options={[["checks", "Paychecks"], ["setup", "Income and bills"]]} />
+        <Seg label="Show" value={tab} onChange={setTab} options={[["checks", "Paychecks"], ["side", "Side money"], ["setup", "Income and bills"]]} />
       </header>
 
       {tab === "setup" && <PayForm key={(pay?.id ?? "") + pay?.amount + pay?.next + pay?.freq} pay={pay} today={today} />}
@@ -78,15 +79,17 @@ export function Paydays({ ctx }: { ctx: Ctx }) {
       {tab === "checks" && plan && bills.length > 0 && (
         <section>
           <h2 style={{ marginBottom: 12 }}>Your next paychecks</h2>
-          <div className="checks">{shown.map((c, i) => <PayCard key={c.date} c={c} next={i === 0} soon={daysBetween(today, c.date) <= 3} />)}</div>
+          <div className="checks">{shown.map((c, i) => <PayCard key={c.date} c={c} side={sideIn(s, { from: c.date, to: plan.checks[i + 1] ? addDays(plan.checks[i + 1].date, -1) : c.date })} next={i === 0} soon={daysBetween(today, c.date) <= 3} />)}</div>
           {plan.checks.length > count && <button type="button" style={{ marginTop: 14 }} onClick={() => setCount(count + 8)}>Show more paychecks</button>}
         </section>
       )}
 
+      {tab === "side" && (pay ? <SideMoney ctx={ctx} pay={pay} /> : <p className="empty">Save your paycheck under “Income and bills” first, so side money can be planned by week.</p>)}
+
       {tab === "setup" && <section>
         <header className="sub"><h2>Bills</h2><span className="num">{money(billsMonthly)} a month</span></header>
         <div className="bill head"><span>Envelope</span><span>Cost</span><span>Due day</span><span /></div>
-        {s.groups.map((g) => s.cats.filter((c) => c.groupId === g.id && !c.hidden && !c.cardId).map((c) => {
+        {s.groups.map((g) => s.cats.filter((c) => c.groupId === g.id && !c.hidden && !c.cardId && !c.side).map((c) => {
           const list = bills.filter((x) => x.catId === c.id);
           return list.length ? list.map((x) => <BillRow key={x.id + x.amount + x.day} c={c} bill={x} ctx={ctx} />) : <BillRow key={c.id} c={c} ctx={ctx} />;
         }))}
@@ -117,7 +120,8 @@ function PayForm({ pay, today }: { pay?: Schedule; today: string }) {
   );
 }
 
-function PayCard({ c, next, soon }: { c: Check; next: boolean; soon: boolean }) {
+function PayCard({ c, side, next, soon }: { c: Check; side: Schedule[]; next: boolean; soon: boolean }) {
+  const extra = side.reduce((x, y) => x + y.amount, 0);
   return (
     <article className={"paycheck" + (next ? " next" : "")}>
       <header><h3>{fmtDayLong(c.date)}</h3><span className="num">{money(c.amount)}</span></header>
@@ -130,6 +134,10 @@ function PayCard({ c, next, soon }: { c: Check; next: boolean; soon: boolean }) 
       {!c.items.length && <p className="muted">Nothing to set aside.</p>}
       <div className="sum"><span>Set aside</span><span className="num">{money(c.total)}</span></div>
       <div className="take"><span>Left for everything else</span><span className="num">{money(c.left)}</span></div>
+      {extra > 0 && <div className="extra">
+        {side.map((x) => <div className="take" key={x.id}><span>{x.payee}<small>side money, expected</small></span><span className="num">+{money(x.amount)}</span></div>)}
+        <div className="take"><span>Left if it all comes in</span><b className="num">{money(c.left + extra)}</b></div>
+      </div>}
       {next && <>
         <div className="row">
           <button type="button" className={soon ? "primary" : ""} onClick={() => getPaid(true)}>I got paid</button>
@@ -139,6 +147,53 @@ function PayCard({ c, next, soon }: { c: Check; next: boolean; soon: boolean }) 
       </>}
     </article>
   );
+}
+
+function SideMoney({ ctx: { s, today }, pay }: { ctx: Ctx; pay: Schedule }) {
+  const weeks = useMemo(() => payWeeks(pay, today, 9), [pay, today]);
+  const [name, setName] = useState("");
+  const [amount, setAmount] = useState<Cents | null>(0);
+  const [week, setWeek] = useState("");
+  const [moving, setMoving] = useState(false);
+  const v = useMemo(() => computeBudget(s, monthOf(today)).months[monthOf(today)], [s, today]);
+  const bin = s.cats.find((c) => c.side);
+  const have = bin ? v.cats[bin.id]?.available ?? 0 : 0;
+  const list = s.schedules.filter((x) => x.side).sort((a, b) => (a.next < b.next ? -1 : a.next > b.next ? 1 : 0));
+  const to = weeks.some((w) => w.to === week) ? week : weeks[0]?.to ?? today;
+  const names = [...new Set(s.txs.filter((t) => t.memo === "Side money").map((t) => t.payee).concat(list.map((x) => x.payee)))];
+  const label = (w: Week, i: number) => `${i === 0 && w.from <= today ? "This week: " : ""}${w.from === w.to ? fmtDay(w.to) : `${fmtDay(w.from)} to ${fmtDay(w.to)}`}`;
+  const weekOf = (d: string) => { const i = weeks.findIndex((w) => d >= w.from && d <= w.to); return i < 0 ? (d < today ? `Expected by ${fmtDay(d)}` : `Week ending ${fmtDay(d)}`) : label(weeks[i], i); };
+  const ok = !!name.trim() && !!amount && amount > 0;
+  return (
+    <section id="side">
+      <header className="sub"><h2>Side money</h2><span className="num">{money(have)} in the bin</span></header>
+      <p className="muted" style={{ margin: "10px 0 4px" }}>For extra income that changes week to week. It’s kept apart from your paycheck, and only goes toward a bill if you move it there.</p>
+      {list.map((x) => (
+        <div className="line side-line" key={x.id + x.amount}>
+          <span className="what"><b>{x.payee}</b><small>{weekOf(x.next)}</small></span>
+          <SideAmount x={x} />
+          <button type="button" onClick={() => enterDue([x.id])}>Got it</button>
+          <button type="button" className="ghost square" aria-label={`Remove ${x.payee}`} onClick={() => deleteSchedule(x.id)}><Icon name="close" /></button>
+        </div>
+      ))}
+      <form className="side-form" onSubmit={(e) => { e.preventDefault(); if (!ok) return; addSide(name.trim(), amount, to); setName(""); setAmount(0); }}>
+        <Field label="Where from"><input id="side-name" list="side-names" autoComplete="off" value={name} placeholder="Vinted, UGC gig" onChange={(e) => setName(e.target.value)} /><datalist id="side-names">{names.map((n) => <option key={n} value={n} />)}</datalist></Field>
+        <Field label="Amount"><Amount id="side-amount" value={amount} onChange={setAmount} /></Field>
+        <Field label="Which week"><select id="side-week" value={to} onChange={(e) => setWeek(e.target.value)}>{weeks.map((w, i) => <option key={w.to} value={w.to}>{label(w, i)}</option>)}</select></Field>
+        <button type="submit" className="primary" disabled={!ok}>Add side money</button>
+      </form>
+      {list.length > 0 && <small>Tap “Got it” when the money arrives. If the amount changed, correct it first.</small>}
+      {bin && have > 0 && <div className="row" style={{ marginTop: 12 }}><button type="button" onClick={() => setMoving(true)}>Move side money to a bill or envelope</button></div>}
+      {moving && bin && <MoveDialog s={s} v={v} id={bin.id} onClose={() => setMoving(false)} />}
+    </section>
+  );
+}
+
+function SideAmount({ x }: { x: Schedule }) {
+  const [n, setN] = useState<Cents | null>(x.amount);
+  return <Amount className="num" aria-label={`Amount from ${x.payee}`} value={n} onChange={setN}
+    onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+    onBlurCapture={() => { if (n && n > 0) { if (n !== x.amount) setSide(x.id, n); } else setN(x.amount); }} />;
 }
 
 function BillRow({ c, bill, ctx }: { c: Category; bill?: Schedule; ctx: Ctx }) {

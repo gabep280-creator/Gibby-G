@@ -81,6 +81,7 @@ export function TxDialog({ ctx: { s, today }, entry, onClose }: { ctx: Ctx; entr
       saveSchedule({
         id: schedule?.id ?? uid(), next: f.date, freq: f.freq, day: schedule && schedule.next === f.date ? schedule.day : day,
         accountId: f.accountId, payee, catId, amount, ...(move ? { toAccountId: f.toId } : {}),
+        ...(schedule?.side && f.kind === "in" && f.freq === "once" ? { side: true as const } : {}),
       });
       return close();
     }

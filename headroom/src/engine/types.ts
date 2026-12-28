@@ -31,6 +31,8 @@ export interface Category {
   target?: Target;
   /** Set on the payment envelope that belongs to a credit card. */
   cardId?: string;
+  /** The bin that side money goes into when it arrives. */
+  side?: true;
 }
 
 export interface Split {
@@ -74,6 +76,8 @@ export interface Schedule {
   amount: Cents;
   /** On the paycheck: the monthly income it was worked out from. */
   monthly?: Cents;
+  /** Expected side money for one week. Kept out of the paycheck plan. */
+  side?: true;
 }
 
 export interface State {

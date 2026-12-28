@@ -154,6 +154,10 @@ legend { padding: 0 0 10px; }
 .paycheck .take small { display: block; }
 .paycheck.next .take { font-size: 17px; }
 .paycheck .sum { border-top: 1px solid var(--rule); padding-top: 8px; font-weight: 600; display: flex; justify-content: space-between; }
+.extra { border-top: 1px dashed var(--soft); padding-top: 8px; display: grid; gap: 6px; }
+.side-form { display: grid; grid-template-columns: 1.3fr 1fr 1.6fr auto; gap: 10px; align-items: end; margin: 14px 0 8px; }
+.side-form button { min-height: 44px; }
+.side-line input { width: 104px; flex: none; text-align: end; }
 .warnbox { background: var(--bad-bg); color: var(--bad); border-radius: 10px; padding: 14px 16px; display: grid; gap: 6px; justify-items: start; }
 
 /* lists */
@@ -285,6 +289,10 @@ kbd { font: 600 13px "Red Hat Text", system-ui; border: 1px solid var(--rule); b
   .bill { grid-template-columns: minmax(0, 1fr) 100px 84px; gap: 8px; }
   .bill .row { grid-column: 1 / -1; justify-content: start; }
   .bill .row:empty, .bill.head span:last-child { display: none; }
+  .side-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .side-form .field:nth-child(3), .side-form button { grid-column: 1 / -1; }
+  .side-line { gap: 7px; }
+  .side-line input { width: 88px; }
   .pay-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pay-form .field:first-child { grid-column: 1 / -1; }
   .low { margin: 0; border: 0; padding: 0; flex-basis: 100%; }
@@ -297,7 +305,7 @@ kbd { font: 600 13px "Red Hat Text", system-ui; border: 1px solid var(--rule); b
   .keys { display: none; }
   .title .seg { width: 100%; }
 }
-@media (max-width: 420px) { .side a { font-size: 12px; } }
+@media (max-width: 420px) { .title .seg button { padding-inline: 6px; } .side a { font-size: 12px; } }
 @media (prefers-reduced-motion: no-preference) {
   .toast { animation: rise 0.18s ease-out; }
   @keyframes rise { from { translate: -50% 12px; opacity: 0; } }
