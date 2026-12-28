@@ -31,3 +31,5 @@ html,body{margin:0;width:1080px;height:1920px;background:transparent;overflow:hi
 #end{left:90px;top:640px;width:900px;background:#fff;border-radius:44px;padding:60px 50px 54px;box-sizing:border-box;text-align:center;box-shadow:0 30px 90px rgba(0,0,0,.6);z-index:51}
 #end img{width:100%}#endT{font-size:58px;font-weight:900;line-height:1.14;color:#101521;margin-top:34px}#endS{font-size:40px;font-weight:800;line-height:1.2;color:#0072BC;margin-top:24px}
 .ch{position:absolute;font-family:Gochi;color:#f4f1e8;white-space:nowrap;text-shadow:0 0 2px rgba(255,255,255,.4)}
+
+#fx,#bgx,#cfx{position:absolute;left:0;top:0;width:1080px;height:1920px}#fx{z-index:60}#flash{position:absolute;left:-40px;top:-40px;width:1160px;height:2000px;background:#fff;opacity:0;z-index:44}

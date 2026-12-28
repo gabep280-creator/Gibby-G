@@ -2,6 +2,8 @@
 usage: python3 batches/NAME.py build|stills|render|remux KEY [t1,t2,...]
 Raw footage: content/footage/KEY/raw.mov, words: content/footage/KEY/words.json (scripts/transcribe.py)."""
 import json,os,re,subprocess,sys,wave,numpy as np
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+import music as M
 CMI=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.abspath(CMI+'/../../../..'); FT=ROOT+'/content/footage'; BR=ROOT+'/content/brand/cmi'
 SR=48000
 def run(c):
@@ -43,14 +45,15 @@ STAT35='<div id="stat" class="abs stat"><div class="k">🎁 ONE MEMBERSHIP</div>
 TRUST='Trusted by 18,000+ businesses<br>for over 20 years'; T35='35 incentives, one membership'
 def page(v,W):
     cap=caplines(W,v.get('maxc',20)); css=open(CMI+'/style.css').read().replace('CMI_DIR','file://'+CMI)
-    h=f'''<!doctype html><html><head><meta charset="utf-8"><style>{css}{v.get('css','')}</style></head><body>
+    h=f'''<!doctype html><html><head><meta charset="utf-8"><style>{css}{v.get('css','')}</style></head><body><canvas id="bgx" width="1080" height="1920"></canvas><canvas id="cfx" width="1080" height="1920"></canvas>
 {v['html']}
+<canvas id="fx" width="1080" height="1920"></canvas><div id="flash"></div>
 <div id="bug" class="abs"><img src="{BR}/cmi-icon.png"></div><div id="cap"></div><div id="scrim" class="abs"></div>
 <div id="end" class="abs"><img src="{BR}/cmi-wordmark.png"><div id="endT">{v['end'][0]}</div><div id="endS">{v['end'][1]}</div></div>
 <script>const SPEECH={v['speech']},CAP={json.dumps(cap)},HIDE={json.dumps(v.get('hide',[]))},ZONES={json.dumps(v['zones'])};
 {open(CMI+'/core.js').read()}
 {v.get('pre','')}
-window.render=t=>{{common(t);{v['js']}}};render(0);</script></body></html>'''
+window.render=t=>{{common(t);{v['js']};fxend(t)}};render(0);</script></body></html>'''
     open(f"{FT}/{v['key']}/page.html",'w').write(h)
 # ---------- sfx ----------
 rng=np.random.default_rng(7)
@@ -69,12 +72,31 @@ def sfx(v,dur):
     ev=list(v['sfx'])+[('whoosh',v['speech']-.05),('ding',v['speech']+.3)]
     for a,b in v.get('typing',[]):
         while a<b: ev.append(('click',a)); a+=.085+.03*np.sin(a*17)
+    if v.get('proj'): a,b=v['proj']; q=M.projector(b-a)*.09; q[-4800:]*=np.linspace(1,0,4800); out[int(a*SR):int(a*SR)+len(q)]+=q   # film projector bed
     for n,t in ev:
+        if n in M.SFX:   # richer effects; a riser ENDS at its time, the rest start there
+            f,g,lead=M.SFX[n]; s=f()*g; i=int((t-lead)*SR); s=s[max(0,-i):]; i=max(0,i); out[i:i+len(s)]+=s[:len(out)-i]; continue
         f,g=S[n]; s=f()*g; t-=.15 if n=='whoosh' else 0; i=int(max(0,t)*SR); out[i:i+len(s)]+=s[:len(out)-i]
     w=wave.open(f"{FT}/{v['key']}/sfx.wav",'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(out,-1,1)*32767).astype(np.int16).tobytes()); w.close()
+def musicbed(v,dur):
+    y=M.music(v['music'],dur); w=wave.open(f"{FT}/{v['key']}/music.wav",'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(y,-1,1)*32767).astype(np.int16).tobytes()); w.close()
+def lufs(f): return float(re.findall(r'I:\s+(-[\d.]+) LUFS',subprocess.run(f'ffmpeg -hide_banner -i {f} -af ebur128 -f null -',shell=True,capture_output=True,text=True).stderr)[-1])
+def zoom(v):
+    """camera moves: v['zoom']=[(start,end,z0,z1),...] slow push inside each span, snap between spans. Centre = v['zc'] (face)."""
+    import cv2; d=f"{FT}/{v['key']}"; c=cv2.VideoCapture(d+'/smooth.mov'); cx,cy=v.get('zc',(540,820)); n=0
+    p=subprocess.Popen(f'ffmpeg -v error -y -f rawvideo -pix_fmt bgr24 -s 1080x1920 -r 30 -i - -c:v libx264 -crf 12 -preset veryfast -pix_fmt yuv420p {d}/zoom.mov'.split(),stdin=subprocess.PIPE)
+    while True:
+        ok,x=c.read()
+        if not ok: break
+        t=n/30; n+=1; z=1
+        for a,b,z0,z1 in v['zoom']:
+            if a<=t<b: z=z0+(z1-z0)*(t-a)/(b-a)
+        if z>1.0005: x=cv2.warpAffine(x,np.float32([[z,0,cx*(1-z)],[0,z,cy*(1-z)]]),(1080,1920),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+        p.stdin.write(x.tobytes())
+    p.stdin.close(); p.wait()
 # ---------- base video (picture only) ----------
 def base(v,dur):
-    d=f"{FT}/{v['key']}"; k=v['base']; F=v.get('F'); src=f'-i {d}/smooth.mov'; bg=f'-loop 1 -framerate 30 -i {BR}/vo-bg.png'
+    d=f"{FT}/{v['key']}"; k=v['base']; F=v.get('F'); src=f'-i {d}/smooth.mov'; zoom(v) if v.get('zoom') else None; src=f'-i {d}/zoom.mov' if v.get('zoom') else src; bg=f'-loop 1 -framerate 30 -i {BR}/vo-bg.png'
     fadeout=f"format=yuva420p,fade=t=out:st={F}:d=0.3:alpha=1[fg];[0:v]scale=1080:1920,setsar=1,format=yuv420p[bg];[bg][fg]overlay=eof_action=pass,format=yuv420p[v]" if F else ''
     if k=='face': fc=f"[1:v]setsar=1,{fadeout}"; ins=f'{bg} {src}'
     elif k=='skit':
@@ -98,7 +120,12 @@ def audio(v,dur):
     d=f"{FT}/{v['key']}"; ln='loudnorm=I=-14:TP=-1.5:LRA=11'
     r=subprocess.run(f'ffmpeg -hide_banner -i {d}/raw.mov -vn -af {ln}:print_format=json -f null -',shell=True,capture_output=True,text=True).stderr
     j=json.loads(r[r.rindex('{'):r.rindex('}')+1]); m=f"{ln}:measured_I={j['input_i']}:measured_TP={j['input_tp']}:measured_LRA={j['input_lra']}:measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true"
-    run(f'ffmpeg -v error -y -i {d}/raw.mov -i {d}/sfx.wav -filter_complex "[0:a]{m},aresample=48000,aformat=channel_layouts=mono,apad,asplit[v][k];[1:a]volume=0.4[s];[s][k]sidechaincompress=threshold=0.03:ratio=8:attack=5:release=200[d];[v][d]amix=inputs=2:normalize=0,alimiter=limit=0.9:level=disabled[o]" -map "[o]" -t {dur} -ac 2 {d}/mix0.wav')
+    if v.get('music'):   # music sits well under the voice: -22 LUFS in the gaps, ducked about 8 dB more while he talks, dip where speech lives
+        g=v.get('mlev',-22)-lufs(d+'/music.wav'); st='aformat=channel_layouts=stereo'
+        run(f'ffmpeg -v error -y -i {d}/raw.mov -i {d}/sfx.wav -i {d}/music.wav -filter_complex "[0:a]{m},aresample=48000,aformat=channel_layouts=mono,apad,asplit=3[v][k][k2];[1:a]volume=0.4[s];[s][k]sidechaincompress=threshold=0.03:ratio=5:attack=5:release=200,{st}[d];'
+            f'[2:a]volume={g:.2f}dB,highpass=f=45,equalizer=f=2200:t=o:w=1.8:g=-5[b];[k2]{st}[k3];[b][k3]sidechaincompress=threshold=0.02:ratio=1.75:attack=25:release=320[e];[v]{st}[vs];[vs][d][e]amix=inputs=3:normalize=0,alimiter=limit=0.9:level=disabled[o]" -map "[o]" -t {dur} -ac 2 {d}/mix0.wav')
+    else:
+        run(f'ffmpeg -v error -y -i {d}/raw.mov -i {d}/sfx.wav -filter_complex "[0:a]{m},aresample=48000,aformat=channel_layouts=mono,apad,asplit[v][k];[1:a]volume=0.4[s];[s][k]sidechaincompress=threshold=0.03:ratio=8:attack=5:release=200[d];[v][d]amix=inputs=2:normalize=0,alimiter=limit=0.9:level=disabled[o]" -map "[o]" -t {dur} -ac 2 {d}/mix0.wav')
     # loudnorm can undershoot when peaks limit it: lift the finished mix to -13.8 through a limiter
     e=subprocess.run(f'ffmpeg -hide_banner -i {d}/mix0.wav -af ebur128 -f null -',shell=True,capture_output=True,text=True).stderr; g=-13.8-float(re.findall(r'I:\s+(-[\d.]+) LUFS',e)[-1])
     run(f'ffmpeg -v error -y -i {d}/mix0.wav -af volume={g:.2f}dB,alimiter=limit=0.9:attack=3:release=60:level=disabled -ar 48000 {d}/mix.wav')
@@ -106,9 +133,9 @@ def main(V):
     cmd,key=sys.argv[1:3]; v=V[key]; v['key']=key; d=f'{FT}/{key}'; dur=round(v['speech']+2.0,2); W=words(key,v['fix'])
     if cmd in('build','stills'): page(v,W)
     if cmd=='build':
-        print(' '.join(x['w'] for x in W)); base(v,dur); sfx(v,dur); audio(v,dur)
+        print(' '.join(x['w'] for x in W)); base(v,dur); sfx(v,dur); musicbed(v,dur) if v.get('music') else None; audio(v,dur)
     if cmd=='remux':  # new audio on an already rendered file
-        sfx(v,dur); audio(v,dur); out=f"{ROOT}/content/{v['share']}/{v['out']}.mp4"
+        sfx(v,dur); musicbed(v,dur) if v.get('music') else None; audio(v,dur); out=f"{ROOT}/content/{v['share']}/{v['out']}.mp4"
         run(f'ffmpeg -v error -y -i {out} -i {d}/mix.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart {d}/o.mp4 && mv {d}/o.mp4 {out}')
     if cmd=='stills':
         T=sys.argv[3]; run(f'rm -rf {d}/st; node {CMI}/render_chunk.js {d}/page.html {d}/st 0 0 {T}'); fr=[int(float(x)*30+.5) for x in T.split(',')]
