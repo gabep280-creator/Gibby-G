@@ -197,7 +197,7 @@ th, td { text-align: end; padding: 7px 4px; border-bottom: 1px solid var(--rule)
 th:first-child, td:first-child { text-align: start; }
 
 /* dialogs */
-dialog { border: 0; padding: 0; background: var(--raised); color: inherit; border-radius: 14px; width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow-y: auto; box-shadow: 0 20px 60px rgb(0 0 0 / 0.35); }
+dialog { border: 0; padding: 0; background: var(--raised); color: var(--ink); border-radius: 14px; width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow-y: auto; box-shadow: 0 20px 60px rgb(0 0 0 / 0.35); }
 dialog.wide { width: min(680px, calc(100vw - 24px)); }
 dialog::backdrop { background: rgb(10 14 34 / 0.55); }
 dialog input, dialog select { background: var(--raised); }
