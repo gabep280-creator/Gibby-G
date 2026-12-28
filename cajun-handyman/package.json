@@ -1,0 +1,10 @@
+{
+  "name": "cajun-handyman-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node check.mjs",
+    "preview": "node preview.mjs"
+  }
+}

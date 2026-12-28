@@ -1,0 +1,90 @@
+{
+  "maintenance": {
+    "file": "handyman-outlet-repair",
+    "widths": [
+      480,
+      800
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Handyman kneeling to replace a wall outlet in a home"
+  },
+  "electrical": {
+    "file": "handyman-outlet-repair",
+    "widths": [
+      480,
+      800
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Handyman kneeling to replace a wall outlet in a home"
+  },
+  "plumbing": {
+    "file": "plumbing-repair",
+    "widths": [
+      480,
+      612
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Plumber fitting a drain pipe with tools laid out on the floor"
+  },
+  "hvac": {
+    "file": "hvac-service",
+    "widths": [
+      480,
+      612
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Technician checking refrigerant pressure on an outdoor AC unit"
+  },
+  "turnover": {
+    "file": "paint-touch-up",
+    "widths": [
+      480,
+      612
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Painter touching up white trim around a door latch"
+  },
+  "interior": {
+    "file": "paint-touch-up",
+    "widths": [
+      480,
+      612
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Painter touching up white trim around a door latch"
+  },
+  "exterior": {
+    "file": "house-exterior",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.5454545454545454,
+    "alt": "Two-story house with shutters behind large oak trees"
+  },
+  "rental": {
+    "file": "house-exterior",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.5454545454545454,
+    "alt": "Two-story house with shutters behind large oak trees"
+  },
+  "team": {
+    "file": "mason-ball",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 1.0,
+    "alt": "Mason Ball of Cajun Handyman Solutions in his workshop"
+  },
+  "logo": {
+    "w": 800,
+    "h": 119
+  }
+}
