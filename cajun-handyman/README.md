@@ -18,11 +18,12 @@ npm run preview   # http://localhost:4321
 
 ## Before launch
 
-1. Set `formEndpoint`. Until then the quote form opens the visitor's email app.
+1. Create the D1 database, put its id in `wrangler.jsonc`, then run `npx wrangler d1 migrations apply cajun-leads --remote`.
+   Set the `RESEND_API_KEY` secret and verify the sending domain to turn on email alerts. Without it, leads are saved but nobody is notified.
 2. Add `googleProfileUrl`, `googleMapsEmbedUrl` and `socialUrls`.
 3. Add real customer reviews to `reviews`. Never make these up.
 4. Confirm the photo licenses, or replace the stock photos with real job photos.
-5. Deploy with this folder as the project root. `vercel.json` and `netlify.toml` are included.
+5. Deploy to Cloudflare from this folder with `npx wrangler deploy`. The workers.dev test address is kept out of search results.
 
 ## SEO structure
 

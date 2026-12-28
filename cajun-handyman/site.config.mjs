@@ -10,9 +10,9 @@ export default {
   hoursText: 'Monday to Friday, 9:00 AM to 5:00 PM',
   hours: { days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], opens: '09:00', closes: '17:00' },
 
-  // Where quote requests are POSTed (GoHighLevel inbound webhook, Formspree, etc.).
-  // While empty, the form opens the visitor's email app with the request filled in.
-  formEndpoint: '',
+  // Where quote requests are POSTed. /api/quote is worker/index.mjs, which saves them to Cloudflare D1.
+  // If empty, the form opens the visitor's email app with the request filled in.
+  formEndpoint: '/api/quote',
 
   // Paste these from the Google Business Profile. Each appears only once it is set.
   googleProfileUrl: '',
