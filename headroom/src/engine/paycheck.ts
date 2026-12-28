@@ -25,7 +25,13 @@ export const nextDue = (today: string, day: number) => {
 export interface Item { bill: Schedule; due: string; amount: Cents; /** Nothing more is needed for this due date. */ done: boolean }
 export interface Check { date: string; amount: Cents; total: Cents; left: Cents; items: Item[] }
 export interface Short { bill: Schedule; due: string; amount: Cents }
-export interface PayPlan { pay: Schedule; checks: Check[]; shorts: Short[] }
+export interface PayPlan {
+  pay: Schedule; checks: Check[]; shorts: Short[];
+  /** Money already in envelopes, by the bill it will pay. */
+  saved: Item[];
+  /** Assigned to an envelope but not backed by cash, so not counted as saved. */
+  unbacked: Record<string, Cents>;
+}
 
 /**
  * What to take from each paycheck, and for which bills.
@@ -56,12 +62,23 @@ export function payPlan(s: State, today: string): PayPlan | null {
   const month = monthOf(today);
   const now = computeBudget(s, month).months[month];
   const saved = new Map(s.cats.map((c) => [c.id, Math.max(0, now.cats[c.id]?.available ?? 0)]));
-  const shorts: Short[] = [];
+  // Assigning more than you have does not make it real. The bills due last give up the difference.
+  const unbacked: Record<string, Cents> = {};
+  let missing = Math.max(0, -now.rta);
+  for (const id of [...new Set(due.map((d) => d.bill.catId!))].reverse()) {
+    const cut = Math.min(missing, saved.get(id) ?? 0);
+    if (!cut) continue;
+    unbacked[id] = cut;
+    saved.set(id, saved.get(id)! - cut);
+    missing -= cut;
+  }
+  const shorts: Short[] = [], held: Item[] = [];
 
   for (const { bill, due: date, after } of due) {
     const have = Math.min(saved.get(bill.catId!) ?? 0, -bill.amount);
     saved.set(bill.catId!, (saved.get(bill.catId!) ?? 0) - have);
     let need = -bill.amount - have;
+    if (have) held.push({ bill, due: date, amount: have, done: !need });
     if (!need) continue;
     // A bill that is overdue, or a payday not entered yet, both count as today.
     const last = date < today ? today : date;
@@ -89,5 +106,5 @@ export function payPlan(s: State, today: string): PayPlan | null {
     });
     if (need) shorts.push({ bill, due: date, amount: need });
   }
-  return { pay, checks, shorts };
+  return { pay, checks, shorts, saved: held, unbacked };
 }

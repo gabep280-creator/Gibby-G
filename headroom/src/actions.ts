@@ -120,6 +120,13 @@ export const addBill = (name: string, amount: Cents, day: number) =>
     s.schedules.push({ id: uid(), payee: name, next: nextDue(today(), day), freq: "monthly", day, accountId: billAccount(s)!, catId, amount: -amount });
   }, `${name} added`);
 
+const takeBack = (s: State, m: string, cut: Changes) => {
+  for (const [id, n] of Object.entries(cut)) put(s, m, id, (s.assigned[m]?.[id] ?? 0) - n);
+};
+/** Removes money from bill envelopes that was assigned but never there. */
+export const fixEnvelopes = () =>
+  edit((s) => { const p = payPlan(s, today()); if (p) takeBack(s, monthOf(today()), p.unbacked); }, "Envelopes match your cash");
+
 /** Payday: records the income (unless it already is) and puts this paycheck's share into each envelope. */
 export const getPaid = (record: boolean) =>
   edit((s) => {
@@ -132,6 +139,7 @@ export const getPaid = (record: boolean) =>
       id: uid(), date: x.next > now ? now : x.next, accountId: x.accountId, payee: x.payee, amount: x.amount, catId: x.catId, cleared: 0,
     });
     const m = monthOf(now);
+    takeBack(s, m, plan.unbacked);
     for (const i of check.items) put(s, m, i.bill.catId!, (s.assigned[m]?.[i.bill.catId!] ?? 0) + i.amount);
     advance(s, x);
   }, "Paycheck shared out");

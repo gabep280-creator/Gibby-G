@@ -213,6 +213,17 @@ describe("paychecks", () => {
     s.schedules = [pay(100000, "2026-01-02"), bill("food", 90000, "2026-01-20")];
     expect(show(s, "2026-01-01", 1)).toEqual([[["food", 10000]]]);
   });
+  it("does not count money that was assigned but is not there", () => {
+    const s = base();
+    s.txs = [tx({ amount: 21000, catId: RTA, date: "2025-12-27" })];
+    s.assigned = { "2025-12": { fun: 18000, food: 47000 } };
+    s.schedules = [pay(69231, "2025-12-28"), bill("fun", 18000, "2026-01-01"), bill("food", 47000, "2026-01-25")];
+    const p = payPlan(s, "2025-12-28")!;
+    expect(p.unbacked).toEqual({ food: 44000 });
+    expect(p.saved.slice(0, 2).map((i) => [i.bill.catId, i.amount, i.done])).toEqual([["fun", 18000, true], ["food", 3000, false]]);
+    // $440 left, over the five paydays from Dec 28 to Jan 25
+    expect(p.checks.slice(0, 5).map((c) => c.items.find((i) => i.due === "2026-01-25")?.amount)).toEqual([8800, 8800, 8800, 8800, 8800]);
+  });
   it("pays what is due first and saves ahead for a big bill", () => {
     const s = base();
     s.schedules = [pay(30000, "2026-01-02"), bill("fun", 20000, "2026-01-02"), bill("food", 100000, "2026-01-23")];

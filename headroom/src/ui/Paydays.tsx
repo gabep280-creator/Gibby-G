@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { addBill, assignMany, canSchedule, enterDue, getPaid, setBill, setPay, skipDue } from "../actions";
+import { addBill, assignMany, canSchedule, enterDue, fixEnvelopes, getPaid, setBill, setPay, skipDue } from "../actions";
 import { computeBudget } from "../engine/budget";
 import { addDays, daysBetween, fmtDay, fmtDayLong, isDate, monthOf } from "../engine/dates";
 import { money, money0 } from "../engine/money";
@@ -27,6 +27,8 @@ export function Paydays({ ctx }: { ctx: Ctx }) {
   const shorts = (plan?.shorts ?? []).filter((x) => x.due <= until);
   const short = shorts.reduce((x, y) => x + y.amount, 0);
   const [tab, setTab] = useState<"checks" | "setup">(pay && bills.length ? "checks" : "setup");
+  const unbacked = Object.entries(plan?.unbacked ?? {});
+  const held = (plan?.saved ?? []).filter((x) => x.due <= until);
   const cover = () => {
     let pot = rta;
     const add: Record<string, Cents> = {};
@@ -54,6 +56,22 @@ export function Paydays({ ctx }: { ctx: Ctx }) {
           {shorts.length > 6 && <span>And {shorts.length - 6} more</span>}
           {rta > 0 && <button type="button" onClick={cover}>Use {money(Math.min(rta, short))} you already have</button>}
           {billsMonthly > income && <span>Your bills come to {money0(billsMonthly)} a month, more than the {money0(income)} you bring in.</span>}
+        </section>
+      )}
+
+      {tab === "checks" && unbacked.length > 0 && (
+        <section className="notice">
+          <p><b>Your envelopes hold {money(unbacked.reduce((x, [, n]) => x + n, 0))} more than you have.</b> That part isn’t counted as saved, so it’s planned from your paychecks below: {unbacked.map(([id, n]) => `${s.cats.find((c) => c.id === id)?.name} ${money(n)}`).join(", ")}.</p>
+          <div className="row"><button type="button" onClick={fixEnvelopes}>Take it back out of the envelopes</button></div>
+        </section>
+      )}
+
+      {tab === "checks" && held.length > 0 && (
+        <section>
+          <header className="sub"><h2>Already set aside</h2><span className="num">{money(held.reduce((x, i) => x + i.amount, 0))}</span></header>
+          {held.map((i) => (
+            <div className="line" key={i.bill.id + i.due}><span className="what"><b>{i.bill.payee}</b><small>due {fmtDay(i.due)}{i.done ? ", fully covered" : `, ${money(-i.bill.amount - i.amount)} to go`}</small></span><span className="num">{money(i.amount)}</span></div>
+          ))}
         </section>
       )}
 
