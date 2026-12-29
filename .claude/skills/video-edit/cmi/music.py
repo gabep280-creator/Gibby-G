@@ -85,6 +85,7 @@ def music(secs,dur):
     s=Song()
     for style,a,z,bpm,o in secs: section(s,style,a,z,bpm,o)
     B=dict(BAND)
+    for x in secs: B.update(x[4].get('band',{}))   # swap instruments so back-to-back days do not sound the same
     if any(x[0]=='sneak' for x in secs): B[2]=(32,112,64,15)
     y=s.render(B,dur)
     for x in secs:   # hard stop where a section ends in silence
@@ -119,6 +120,9 @@ def confetti(): y=np.zeros(int(.9*SR)); c=cork(); y[:len(c)]+=c; t=T(.8); y[int(
 def projector(d): y=np.zeros(int(d*SR)); t=T(.03); [y.__setitem__(slice(int(a*SR),int(a*SR)+len(t)),y[int(a*SR):int(a*SR)+len(t)]+bp(nz(.03),1700,.7)*env(t,.001,.006)*(1+.3*(i%2))) for i,a in enumerate(np.arange(0,d-.05,1/18))]; cr=(R.random(len(y))>.99985)*R.standard_normal(len(y)); return norm(norm(y)+.6*norm(bp(cr,3000,.8))+.12*norm(bp(nz(d),1000,1)[:len(y)]))
 def stamp(): t=T(.35); return norm(np.sin(2*np.pi*np.cumsum(70+150*np.exp(-t*40))/SR)*env(t,.001,.07)+.6*bp(nz(.35),1500,.7)*env(t,.001,.03))
 def flick(): t=T(.09); return norm(bp(nz(.09),3200,.5)*env(t,.004,.018))
-SFX=dict(riser=(riser,.34,.55),boom=(boom,.75,0),rscratch=(rscratch,.34,0),chaching=(chaching,.36,0),sparkle=(sparkle,.34,0),boing=(boing,.36,0),camera=(camera,.36,0),text=(text_in,.3,0),bell=(bell,.17,0),sad=(sadtrombone,.42,0),ticking=(ticking,.32,0),ring=(ring,.2,0),honk=(honk,.17,0),applause=(applause,.3,0),confetti=(confetti,.42,0),stamp=(stamp,.6,0),flick=(flick,.34,0))
+def buzzer(): t=T(.42); return norm(sum(np.sign(np.sin(2*np.pi*f*t)) for f in(660,880))*np.minimum(1,t/.004)*np.minimum(1,(.42-t)/.06)+.6*np.sin(2*np.pi*1320*t))   # game show "first to answer"
+def slideup(): t=T(.42); f=320*2**(t/.42*1.9); return norm(np.sin(2*np.pi*np.cumsum(f*(1+.012*np.sin(2*np.pi*6*t)))/SR)*np.minimum(1,t/.02)*np.minimum(1,(.42-t)/.06))   # price going up
+def launch(): t=T(.6); return norm(bp(nz(.6),700,.8)*np.minimum(1,t/.12)*np.minimum(1,(.6-t)/.25)*1.0+.25*np.sin(2*np.pi*np.cumsum(140+900*(t/.6)**2)/SR)*np.minimum(1,(.6-t)/.2))
+SFX=dict(buzzer=(buzzer,.13,0),slideup=(slideup,.2,0),launch=(launch,.36,0),riser=(riser,.34,.55),boom=(boom,.75,0),rscratch=(rscratch,.34,0),chaching=(chaching,.36,0),sparkle=(sparkle,.34,0),boing=(boing,.36,0),camera=(camera,.36,0),text=(text_in,.3,0),bell=(bell,.17,0),sad=(sadtrombone,.42,0),ticking=(ticking,.32,0),ring=(ring,.2,0),honk=(honk,.17,0),applause=(applause,.3,0),confetti=(confetti,.42,0),stamp=(stamp,.6,0),flick=(flick,.34,0))
 if __name__=='__main__':   # demo: python3 music.py out.wav style bpm
     import sys; y=music([(sys.argv[2],0,16,float(sys.argv[3]),dict(end=1))],18); w=wave.open(sys.argv[1],'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((y*32767).astype(np.int16).tobytes()); w.close()

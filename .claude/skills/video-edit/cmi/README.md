@@ -38,3 +38,6 @@ Example: `batches/2026_12_28_monday.py`. Needs `apt-get install fluidsynth fluid
 - **Effects only in real pauses.** List the pauses first (voice energy 24 dB under speech, 90 ms or longer), put each effect in one, then move the visual to match. Whisper word times alone hide the short pauses.
 - `core.js`: `confetti` (draws behind cards so it never covers text), `shake`, `flash`, `drift` (faint floating emoji), `emo`, `wig`. `zoom=[(start,end,z0,z1)]` moves the camera; change zoom at take joins.
 - Family emoji draw as grey silhouettes in this font: use separate people.
+- Second example: `batches/2026_12_29_tuesday.py`. Change the tune each day (`prog` chords, `band` instruments) and invent new gags so days do not repeat.
+- After building, measure voice minus music while he talks: it must land at 15 to 20 dB. Busy arrangements (organ, whistle, clarinet leads) need `mlev=-24`.
+- Shaking a chalkboard scene shows a light edge: set `document.documentElement.style.background` while it is on. Never fly anything across his face.
