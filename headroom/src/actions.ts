@@ -1,4 +1,4 @@
-import { balances, needsCategory } from "./engine/budget";
+import { balances, computeBudget, needsCategory } from "./engine/budget";
 import { monthOf, nextDate, today } from "./engine/dates";
 import { normPayee } from "./engine/forecast";
 import { billName, findPayment, isBill, nextDue, payPlan, perCheck, redate } from "./engine/paycheck";
@@ -27,6 +27,7 @@ export const saveTx = (t: Tx) =>
     const i = s.txs.findIndex((x) => x.id === t.id);
     if (i >= 0) s.txs[i] = t;
     else s.txs.push(t);
+    if (t.bill) settle(s);
   }, "Transaction saved");
 export const deleteTx = (id: string) => edit((s) => { s.txs = s.txs.filter((t) => t.id !== id); }, "Transaction deleted");
 
@@ -87,6 +88,19 @@ export const addSide = (payee: string, amount: Cents, date: string) =>
   }, `${payee} added`);
 export const setSide = (id: string, amount: Cents) => edit((s) => { s.schedules.find((x) => x.id === id)!.amount = amount; });
 
+/** A bill that has been paid is covered from ready to assign, so the plan never asks for it again. */
+function settle(s: State) {
+  const m = monthOf(today()), v = computeBudget(s, m).months[m];
+  let pot = v.rta;
+  const paid = new Set(s.txs.filter((t) => t.bill && monthOf(t.date) === m).map((t) => t.catId));
+  for (const c of s.cats) {
+    const n = Math.min(pot, -(v.cats[c.id]?.available ?? 0));
+    if (n <= 0 || !paid.has(c.id)) continue;
+    put(s, m, c.id, (s.assigned[m]?.[c.id] ?? 0) + n);
+    pot -= n;
+  }
+}
+
 const link = (x: Schedule) => ({ id: x.id, due: x.next, ...(x.freq === "once" ? { once: true as const } : {}) });
 
 /** Marks one due date paid. Uses the payment if it is already in Activity, and records it if not. */
@@ -101,6 +115,7 @@ export function payBill(id: string) {
     if (t) { t.bill = { ...link(y), found: true }; t.catId = y.catId; }
     else s.txs.push({ id: uid(), date: y.next > now ? now : y.next, accountId: y.accountId, payee: y.payee, amount: y.amount, catId: y.catId, cleared: 0, bill: link(y) });
     advance(s, y);
+    settle(s);
   }, `${billName(b, x)} marked paid${found ? ", using the payment already in Activity" : ""}`);
 }
 /** Takes a payment back: the bill is due again on the date it was. */
@@ -133,6 +148,7 @@ export const enterDue = (ids: string[]) =>
         first = false;
       }
     }
+    settle(s);
   }, ids.length > 1 ? "Entered the due items" : "Entered");
 export const skipDue = (id: string) =>
   edit((s) => { const x = s.schedules.find((y) => y.id === id); if (x) advance(s, x); }, "Skipped once");
@@ -157,19 +173,27 @@ export const setPay = (id: string | undefined, monthly: Cents, freq: "weekly" | 
     else s.schedules.push({ id: uid(), payee: "Paycheck", accountId: billAccount(s)!, catId: RTA, ...p });
   });
 
-/** Sets an envelope's bill. An amount of zero removes it. */
+/**
+ * What an envelope costs, however it was entered. With a due day it is a bill; without one it is a
+ * monthly target. The plan and the paychecks both read this, so it is only ever entered once.
+ */
+export function putCost(s: State, id: string | undefined, catId: string, amount: Cents, day: number) {
+  const c = s.cats.find((c) => c.id === catId)!;
+  const x = s.schedules.find((y) => y.id === id);
+  if (!amount || !day) {
+    s.schedules = s.schedules.filter((y) => y.id !== id);
+    if (amount) c.target = { kind: c.target?.kind === "refill" ? "refill" : "monthly", amount };
+    else if (!x) delete c.target;
+    return;
+  }
+  delete c.target;
+  if (x) {
+    x.amount = -amount;
+    if (x.day !== day) { x.next = redate(x, today(), day); x.day = day; }
+  } else s.schedules.push({ id: uid(), payee: c.name, next: nextDue(today(), day), freq: "monthly", day, accountId: billAccount(s)!, catId, amount: -amount });
+}
 export const setBill = (id: string | undefined, catId: string, amount: Cents, day: number) =>
-  edit((s) => {
-    const x = s.schedules.find((y) => y.id === id);
-    if (!amount) { s.schedules = s.schedules.filter((y) => y.id !== id); return; }
-    if (x) {
-      x.amount = -amount;
-      if (x.day !== day) { x.next = redate(x, today(), day); x.day = day; }
-    } else s.schedules.push({
-      id: uid(), payee: s.cats.find((c) => c.id === catId)!.name, next: nextDue(today(), day), freq: "monthly", day,
-      accountId: billAccount(s)!, catId, amount: -amount,
-    });
-  }, amount ? undefined : "Bill removed");
+  edit((s) => putCost(s, id, catId, amount, day), amount ? undefined : id ? "Bill removed" : "Cost removed");
 
 export const addBill = (name: string, amount: Cents, day: number) =>
   edit((s) => {
@@ -200,8 +224,12 @@ export const getPaid = (record: boolean) =>
     });
     const m = monthOf(now);
     takeBack(s, m, plan.unbacked);
-    for (const i of check.items) put(s, m, i.bill.catId!, (s.assigned[m]?.[i.bill.catId!] ?? 0) + i.amount);
+    for (const i of check.items) {
+      const to = i.goal ? monthOf(i.due) : m; // a target belongs to its own month
+      put(s, to, i.bill.catId!, (s.assigned[to]?.[i.bill.catId!] ?? 0) + i.amount);
+    }
     advance(s, x);
+    settle(s);
   }, "Paycheck shared out");
 
 export function addAccount(s: State, name: string, type: AccountType, balance: Cents, date = today()): string {

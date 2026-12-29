@@ -123,11 +123,11 @@ describe("targets", () => {
     const s = base();
     const c = s.cats.find((c) => c.id === "fun")!;
     c.target = { kind: "by", amount: 60000, due: "2026-06", every: 6 };
-    expect(needed(c, at(s))).toBe(10000);
+    expect(needed(s, c, at(s))).toBe(10000);
     s.assigned = { "2026-01": { fun: 10000 } };
-    expect(needed(c, at(s))).toBe(0);
-    expect(needed(c, at(s, "2026-02"))).toBe(10000);
-    expect(needed(c, at(s, "2026-07"))).toBe(Math.ceil(50000 / 6));
+    expect(needed(s, c, at(s))).toBe(0);
+    expect(needed(s, c, at(s, "2026-02"))).toBe(10000);
+    expect(needed(s, c, at(s, "2026-07"))).toBe(Math.ceil(50000 / 6));
   });
   it("covers overspending first and never assigns more than there is", () => {
     const s = base();
@@ -246,6 +246,24 @@ describe("paychecks", () => {
     s.txs[3].bill = { id: b.id, due: "2026-01-12" };
     expect(findPayment(s, b, "2026-01-12")).toBeUndefined();
     expect(paidBills(s, "2026-01-12").map((p) => [p.tx.id, p.latest])).toEqual([["hit", true]]);
+  });
+  it("takes targets from the plan out of the paychecks, after the bills", () => {
+    const s = base();
+    s.schedules = [pay(10000, "2026-01-02"), bill("food", 34000, "2026-01-31")];
+    s.cats.find((c) => c.id === "fun")!.target = { kind: "monthly", amount: 20000 };
+    const p = payPlan(s, "2026-01-01")!;
+    const jan = p.checks.filter((c) => c.date < "2026-02");
+    expect(jan.length).toBe(5);
+    const of = (id: string) => jan.flatMap((c) => c.items).filter((i) => i.bill.catId === id && i.due < "2026-02").reduce((x, i) => x + i.amount, 0);
+    expect([of("food"), of("fun")]).toEqual([34000, 16000]); // the bill is whole, the target gets what is left
+    expect(p.shorts).toEqual([]);
+    for (const c of p.checks) expect(c.total + c.left).toBe(c.amount);
+    // what is already assigned to a coming month is not asked for twice
+    s.assigned["2026-02"] = { fun: 7500 };
+    expect(payPlan(s, "2026-01-01")!.checks.flatMap((c) => c.items).filter((i) => i.goal && i.due === "2026-02-28").reduce((x, i) => x + i.amount, 0)).toBeLessThanOrEqual(12500);
+    // a bill replaces the target, so an envelope is never counted twice
+    s.schedules.push(bill("fun", 100, "2026-01-20"));
+    expect(payPlan(s, "2026-01-01")!.checks.flatMap((c) => c.items).some((i) => i.goal)).toBe(false);
   });
   it("keeps a paid bill paid when its due day changes", () => {
     const b = (day: number, next: string) => ({ ...bill("food", 100, next), day });

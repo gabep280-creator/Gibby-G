@@ -105,4 +105,13 @@ export function Seg<T extends string | number>({ label, value, options, onChange
   );
 }
 
+const ordinal = (n: number) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
+/** A day of the month. Zero, where allowed, means there is no due date. */
+export const DueDay = ({ value, onChange, none, ...rest }: { value: number; onChange: (d: number) => void; none?: boolean; id?: string; "aria-label"?: string }) => (
+  <select {...rest} value={value} onChange={(e) => onChange(Number(e.target.value))}>
+    {none && <option value={0}>No date</option>}
+    {Array.from({ length: 31 }, (_, i) => <option key={i} value={i + 1}>{ordinal(i + 1)}</option>)}
+  </select>
+);
+
 export const Signed = ({ n }: { n: Cents }) => <span className={"num" + (n > 0 ? " in" : "")}>{n > 0 ? "+" : ""}{money(n)}</span>;

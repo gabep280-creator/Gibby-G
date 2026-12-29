@@ -1,34 +1,38 @@
 import { useEffect, useMemo, useState } from "react";
 import { addBill, addSide, assignMany, canSchedule, enterDue, fixEnvelopes, getPaid, deleteSchedule, payBill, setBill, setPay, setSide, skipDue, unpayBill } from "../actions";
 import { computeBudget } from "../engine/budget";
-import { addDays, daysBetween, fmtDay, fmtDayLong, isDate, monthOf } from "../engine/dates";
+import { addDays, daysBetween, fmtDay, fmtDayLong, fmtMonthShort, isDate, monthOf } from "../engine/dates";
 import { money, money0 } from "../engine/money";
 import { billName, isBill, paidBills, payPlan, paySchedule, payWeeks, perCheck, perMonth, sideIn, type Check, type Week } from "../engine/paycheck";
 import type { Category, Cents, Schedule } from "../engine/types";
 import type { Ctx } from "./App";
-import { Amount, Field, Icon, Seg } from "./bits";
+import { Amount, DueDay, Field, Icon, Seg } from "./bits";
 import { MoveDialog } from "./CategoryDialog";
 
-const ordinal = (n: number) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
-const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 const FREQ = { once: "once", weekly: "weekly", biweekly: "every 2 weeks", monthly: "", quarterly: "every 3 months", yearly: "yearly" };
 
 export function Paydays({ ctx }: { ctx: Ctx }) {
   const { s, today } = ctx;
   const [count, setCount] = useState(5);
   const plan = useMemo(() => payPlan(s, today), [s, today]);
-  const rta = useMemo(() => computeBudget(s, monthOf(today)).months[monthOf(today)].rta, [s, today]);
+  const view = useMemo(() => computeBudget(s, monthOf(today)).months[monthOf(today)], [s, today]);
+  // What is truly free: overspent envelopes have already used some of it.
+  const rta = Math.max(0, view.rta - view.cashOver);
   const pay = paySchedule(s);
   const bills = s.schedules.filter((x) => isBill(s, x));
   const strays = s.schedules.filter((x) => x.amount < 0 && !x.toAccountId && !isBill(s, x));
   const billsMonthly = -bills.reduce((x, b) => x + perMonth(b), 0);
+  // Envelopes with a monthly amount but no due day, entered here or on the plan.
+  const goals = s.cats.filter((c) => c.target && !c.hidden && !bills.some((b) => b.catId === c.id));
+  const any = bills.length > 0 || goals.length > 0;
+  const costs = billsMonthly + goals.reduce((x, c) => x + (c.target!.kind === "by" ? 0 : c.target!.amount), 0);
   const income = pay ? pay.monthly ?? perMonth(pay) : 0;
   const shown = plan?.checks.slice(0, count) ?? [];
   const first = shown[0];
   const until = shown.at(-1)?.date ?? today;
   const shorts = (plan?.shorts ?? []).filter((x) => x.due <= until);
   const short = shorts.reduce((x, y) => x + y.amount, 0);
-  const [tab, setTab] = useState<"checks" | "side" | "setup">(pay && bills.length ? "checks" : "setup");
+  const [tab, setTab] = useState<"checks" | "side" | "setup">(pay && any ? "checks" : "setup");
   const unbacked = Object.entries(plan?.unbacked ?? {});
   const held = (plan?.saved ?? []).filter((x) => x.due <= until);
   const cover = () => {
@@ -42,14 +46,14 @@ export function Paydays({ ctx }: { ctx: Ctx }) {
   return (
     <div className="page">
       <header className="title"><div>
-        <h1>{!pay ? "What to take from each paycheck" : !bills.length ? "Now add your bills" : first?.total ? `Take ${money(first.total)} from your ${fmtDay(first.date)} paycheck` : "Your next paycheck is all yours"}</h1>
-        <p className="lede">{!pay ? "Enter your monthly income and your bills. You’ll see how much to set aside each payday, and which bills it’s for." : !bills.length ? "Give each envelope below its monthly cost and the day it’s due." : <>That leaves {money(first?.left ?? 0)} for everything else.</>}</p>
+        <h1>{!pay ? "What to take from each paycheck" : !any ? "Now add your bills" : first?.total ? `Take ${money(first.total)} from your ${fmtDay(first.date)} paycheck` : "Your next paycheck is all yours"}</h1>
+        <p className="lede">{!pay ? "Enter your monthly income and your bills. You’ll see how much to set aside each payday, and which bills it’s for." : !any ? "Give each envelope below its monthly cost and the day it’s due." : <>That leaves {money(first?.left ?? 0)} for everything else.</>}</p>
       </div>
         <Seg label="Show" value={tab} onChange={setTab} options={[["checks", "Paychecks"], ["side", "Side money"], ["setup", "Income and bills"]]} />
       </header>
 
       {tab === "setup" && <PayForm key={(pay?.id ?? "") + pay?.amount + pay?.next + pay?.freq} pay={pay} today={today} />}
-      {tab === "checks" && !(plan && bills.length) && <p className="empty">Fill in your income and at least one bill to see your paychecks here.</p>}
+      {tab === "checks" && !(plan && any) && <p className="empty">Fill in your income and at least one bill to see your paychecks here.</p>}
 
       {tab === "checks" && <BillList ctx={ctx} bills={bills} />}
 
@@ -79,7 +83,7 @@ export function Paydays({ ctx }: { ctx: Ctx }) {
         </section>
       )}
 
-      {tab === "checks" && plan && bills.length > 0 && (
+      {tab === "checks" && plan && any && (
         <section>
           <h2 style={{ marginBottom: 12 }}>Your next paychecks</h2>
           <div className="checks">{shown.map((c, i) => <PayCard key={c.date} s={s} c={c} side={sideIn(s, { from: c.date, to: plan.checks[i + 1] ? addDays(plan.checks[i + 1].date, -1) : c.date })} next={i === 0} soon={daysBetween(today, c.date) <= 3} />)}</div>
@@ -90,7 +94,8 @@ export function Paydays({ ctx }: { ctx: Ctx }) {
       {tab === "side" && (pay ? <SideMoney ctx={ctx} pay={pay} /> : <p className="empty">Save your paycheck under “Income and bills” first, so side money can be planned by week.</p>)}
 
       {tab === "setup" && <section>
-        <header className="sub"><h2>Bills</h2><span className="num">{money(billsMonthly)} a month</span></header>
+        <header className="sub"><h2>Bills and envelopes</h2><span className="num">{money(costs)} a month</span></header>
+        <p className="muted" style={{ margin: "10px 0" }}>These are the same envelopes as on Plan. A change in either place shows in both.</p>
         <div className="bill head"><span>Envelope</span><span>Cost</span><span>Due day</span><span /></div>
         {s.groups.map((g) => s.cats.filter((c) => c.groupId === g.id).map((c) => {
           const list = bills.filter((x) => x.catId === c.id);
@@ -104,10 +109,10 @@ export function Paydays({ ctx }: { ctx: Ctx }) {
           {strays.map((x) => <div className="line" key={x.id}><span>{x.payee || "No payee"} <small>{fmtDay(x.next)}</small></span><span className="num">{money(-x.amount)}</span><button type="button" onClick={() => ctx.open({ schedule: x })}>Choose envelope</button></div>)}
         </div>}
         <NewBill />
-        {plan && bills.length > 0 && <button type="button" className="primary" style={{ marginTop: 18, display: "flex" }} onClick={() => { setTab("checks"); scrollTo(0, 0); }}>See my paychecks</button>}
+        {plan && any && <button type="button" className="primary" style={{ marginTop: 18, display: "flex" }} onClick={() => { setTab("checks"); scrollTo(0, 0); }}>See my paychecks</button>}
       </section>}
       <details><summary>How this is worked out</summary>
-        <p>Each bill is split evenly over the paydays between its last due date and its next one, after counting what’s already in its envelope. Bills due soonest get first claim on each paycheck. If a paycheck can’t stretch, the rest moves to other paydays before the due date.</p>
+        <p>Each bill is split evenly over the paydays between its last due date and its next one, after counting what’s already in its envelope. Bills due soonest get first claim on each paycheck. If a paycheck can’t stretch, the rest moves to other paydays before the due date. Envelopes with a monthly amount but no due day come after the bills, out of the paychecks in that month.</p>
       </details>
     </div>
   );
@@ -175,7 +180,7 @@ function PayCard({ s, c, side, next, soon }: { s: Ctx["s"]; c: Check; side: Sche
       <i className="split-bar"><i style={{ width: (c.total / c.amount) * 100 + "%" }} /></i>
       {c.items.map((i) => (
         <div className="take" key={i.bill.id + i.due}>
-          <span>{billName(s, i.bill)}<small>due {fmtDay(i.due)}{i.done ? ", fully covered" : ""}</small></span><span className="num">{money(i.amount)}</span>
+          <span>{billName(s, i.bill)}<small>{i.goal ? `for ${fmtMonthShort(i.due.slice(0, 7))}` : `due ${fmtDay(i.due)}`}{i.done ? ", fully covered" : ""}</small></span><span className="num">{money(i.amount)}</span>
         </div>
       ))}
       {!c.items.length && <p className="muted">Nothing to set aside.</p>}
@@ -245,32 +250,31 @@ function SideAmount({ x }: { x: Schedule }) {
 }
 
 function BillRow({ c, bill, ctx }: { c: Category; bill?: Schedule; ctx: Ctx }) {
-  const [amount, setAmount] = useState<Cents | null>(bill ? -bill.amount : 0);
-  const [day, setDay] = useState(bill?.day ?? 0);
+  const cost = bill ? -bill.amount : c.target && c.target.kind !== "by" ? c.target.amount : 0;
+  const due = bill?.day ?? 0;
+  const [amount, setAmount] = useState<Cents | null>(cost);
+  const [day, setDay] = useState(due);
   // Follow changes made elsewhere, such as Undo.
-  const [was, setWas] = useState(bill);
-  if (was?.id !== bill?.id || was?.amount !== bill?.amount || was?.day !== bill?.day) {
-    setWas(bill); setAmount(bill ? -bill.amount : 0); setDay(bill?.day ?? 0);
-  }
+  const saved = [bill?.id, cost, due].join();
+  const [was, setWas] = useState(saved);
+  if (was !== saved) { setWas(saved); setAmount(cost); setDay(due); }
   const name = bill ? billName(ctx.s, bill) : c.name;
   const monthly = !bill || bill.freq === "monthly";
   const save = (a: Cents | null, d: number) => {
-    if (a === null || a < 0 || (a && !d)) return;
-    if (bill ? a !== -bill.amount || d !== bill.day : a > 0) setBill(bill?.id, c.id, a, d);
+    if (a === null || a < 0) return;
+    if (a !== cost || (a && d !== due)) setBill(bill?.id, c.id, a, d);
   };
   const close = bill && daysBetween(ctx.today, bill.next) <= 7;
   return (
     <div className="bill">
       <span className="what"><b>{c.name}</b>
         {bill ? <small>{name !== c.name ? name + ", " : ""}{bill.next < ctx.today ? "was due" : "next"} {fmtDay(bill.next)}{FREQ[bill.freq] && ", " + FREQ[bill.freq]} <button type="button" className="link" aria-label={`Edit ${name}`} onClick={() => ctx.open({ schedule: bill })}>Edit</button></small>
-          : amount && amount > 0 ? <small className="up">Pick a due day</small> : null}
+          : c.target?.kind === "by" ? <small>Saving up for {money(c.target.amount)}</small> : amount && amount > 0 ? <small>Set aside through the month</small> : null}
         {(amount === null || amount < 0) && <small className="up">Not a cost, so not saved</small>}
       </span>
       <Amount className="num" aria-label={`Cost of ${name}`} value={amount} onChange={setAmount}
         onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} onBlurCapture={() => save(amount, day)} />
-      {monthly ? <select aria-label={`Due day of ${name}`} value={day} onChange={(e) => { const d = Number(e.target.value); setDay(d); save(amount, d); }}>
-        <option value={0} disabled>Day</option>{DAYS.map((d) => <option key={d} value={d}>{ordinal(d)}</option>)}
-      </select> : <span className="num">{fmtDay(bill.next)}</span>}
+      {monthly ? <DueDay none aria-label={`Due day of ${name}`} value={day} onChange={(d) => { setDay(d); save(amount, d); }} /> : <span className="num">{fmtDay(bill.next)}</span>}
       <span className="row">{close && <>
         <button type="button" onClick={() => payBill(bill.id)}>Mark paid</button>
         <button type="button" className="ghost" title="Move to the next due date without a payment" onClick={() => skipDue(bill.id)}>Skip</button>
@@ -294,7 +298,7 @@ function NewBill() {
     }}>
       <Field label="Bill"><input id="bill-name" autoFocus value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <Field label="Cost each month"><Amount id="bill-cost" value={amount} onChange={setAmount} /></Field>
-      <Field label="Due day"><select id="bill-day" value={day} onChange={(e) => setDay(Number(e.target.value))}>{DAYS.map((d) => <option key={d} value={d}>{ordinal(d)}</option>)}</select></Field>
+      <Field label="Due day"><DueDay id="bill-day" value={day} onChange={setDay} /></Field>
       <div className="row"><button type="submit" className="primary" disabled={!name.trim() || !amount || amount < 0}>Add bill</button><button type="button" className="ghost" onClick={() => setOpen(false)}>Cancel</button></div>
     </form>
   );

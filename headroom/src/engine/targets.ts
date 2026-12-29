@@ -1,6 +1,6 @@
-import { addMonths, monthOf, monthsBetween } from "./dates";
+import { addMonths, monthOf, monthsBetween, nextDate } from "./dates";
 import { computeBudget, type MonthView } from "./budget";
-import type { Category, Cents, State } from "./types";
+import type { Category, Cents, Schedule, State } from "./types";
 
 /** The month a dated target is working toward, as seen from `month`. */
 export function dueMonth(c: Category, month: string): string | null {
@@ -11,10 +11,20 @@ export function dueMonth(c: Category, month: string): string | null {
   return addMonths(t.due, cycles * t.every);
 }
 
-/** How much more this envelope wants this month. */
-export function needed(c: Category, v: MonthView): Cents {
+/** The bills an envelope pays. They stand in for its target. */
+export const billsOf = (s: State, id: string): Schedule[] => s.schedules.filter((x) => x.catId === id && x.amount < 0 && !x.toAccountId);
+
+/** How much more this envelope wants this month: its bills due by the end of it, or else its target. */
+export function needed(s: State, c: Category, v: MonthView): Cents {
   const t = c.target;
   const row = v.cats[c.id];
+  const bills = billsOf(s, c.id);
+  if (bills.length && row) {
+    let owed = 0;
+    for (const x of bills)
+      for (let d: string | null = x.next; d && monthOf(d) <= v.month; d = nextDate(d, x.freq, x.day)) owed -= x.amount;
+    return Math.max(0, owed - Math.max(0, row.available));
+  }
   if (!t || !row) return 0;
   if (t.kind === "monthly") return Math.max(0, t.amount - row.assigned);
   if (t.kind === "refill") return Math.max(0, t.amount - row.carry - row.assigned);
@@ -66,7 +76,7 @@ export function planFunding(s: State, v: MonthView): { add: Changes; total: Cent
   cover(total ? computeBudget({ ...s, assigned: { ...s.assigned, [v.month]: mine } }, v.month).months[v.month] : v, true);
   const covered = { ...add };
   for (const c of order) {
-    give(c.id, Math.max(0, needed(c, v) - (covered[c.id] ?? 0)));
+    give(c.id, Math.max(0, needed(s, c, v) - (covered[c.id] ?? 0)));
   }
   return { add, total, short: want - total };
 }

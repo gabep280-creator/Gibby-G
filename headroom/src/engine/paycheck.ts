@@ -1,5 +1,6 @@
 import { computeBudget } from "./budget";
-import { addDays, dayInMonth, addMonths, monthOf, nextDate } from "./dates";
+import { addDays, dayInMonth, addMonths, monthOf, monthsBetween, nextDate } from "./dates";
+import { billsOf, needed } from "./targets";
 import { normPayee } from "./forecast";
 import { RTA, type Cents, type Freq, type Schedule, type State, type Tx } from "./types";
 
@@ -66,7 +67,7 @@ export function payWeeks(pay: Schedule, today: string, count: number): Week[] {
 }
 export const sideIn = (s: State, w: Week) => s.schedules.filter((x) => x.side && x.next >= w.from && x.next <= w.to);
 
-export interface Item { bill: Schedule; due: string; amount: Cents; /** Nothing more is needed for this due date. */ done: boolean }
+export interface Item { bill: Schedule; due: string; amount: Cents; /** Nothing more is needed for this due date. */ done: boolean; /** From a target on the plan, not a bill. */ goal?: true }
 export interface Check { date: string; amount: Cents; total: Cents; left: Cents; items: Item[] }
 export interface Short { bill: Schedule; due: string; amount: Cents }
 export interface PayPlan {
@@ -78,7 +79,8 @@ export interface PayPlan {
 }
 
 /**
- * What to take from each paycheck, and for which bills.
+ * What to take from each paycheck, and for which bills. Targets on the plan come after the bills,
+ * out of the paychecks in their own month.
  *
  * Each bill is split evenly over the paydays between its last due date and its next one, after counting
  * what its envelope already holds. Bills are placed in due order. When a paycheck is full, the rest moves
@@ -108,7 +110,7 @@ export function payPlan(s: State, today: string): PayPlan | null {
   const saved = new Map(s.cats.map((c) => [c.id, Math.max(0, now.cats[c.id]?.available ?? 0)]));
   // Assigning more than you have does not make it real. The bills due last give up the difference.
   const unbacked: Record<string, Cents> = {};
-  let missing = Math.max(0, -now.rta);
+  let missing = Math.max(0, now.cashOver - now.rta);
   for (const id of [...new Set(due.map((d) => d.bill.catId!))].reverse()) {
     const cut = Math.min(missing, saved.get(id) ?? 0);
     if (!cut) continue;
@@ -149,6 +151,33 @@ export function payPlan(s: State, today: string): PayPlan | null {
       c.items.push({ bill, due: date, amount, done: !need && i === used.length - 1 });
     });
     if (need) shorts.push({ bill, due: date, amount: need });
+  }
+  for (const c of s.cats) {
+    const t = c.target;
+    if (!t || c.hidden || billsOf(s, c.id).length) continue;
+    let want = needed(s, c, now), rest = t.amount - Math.max(0, now.cats[c.id]?.available ?? 0);
+    for (let m = month; m <= monthOf(end); m = addMonths(m, 1)) {
+      if (m !== month) {
+        const left = t.kind === "by" && t.due ? monthsBetween(m, t.due) + 1 : 0;
+        const full = t.kind !== "by" ? t.amount : left > 0 ? Math.ceil(Math.max(0, rest) / left) : 0;
+        want = Math.max(0, full - (s.assigned[m]?.[c.id] ?? 0)); // some may be set aside already
+        rest -= full;
+      } else rest -= want;
+      const due = dayInMonth(m, 31);
+      const bill: Schedule = { id: "goal-" + c.id, payee: c.name, catId: c.id, amount: -want, next: due, freq: "monthly", day: 31, accountId: "" };
+      let list = checks.filter((k) => monthOf(k.date < today ? today : k.date) === m && k.left > 0), need = want;
+      const got = new Map<Check, Cents>();
+      while (need > 0 && list.length) {
+        const share = Math.floor(need / list.length), extra = need % list.length;
+        list.forEach((k, i) => {
+          const n = Math.min(k.left, share + (i < extra ? 1 : 0));
+          k.left -= n; need -= n; got.set(k, (got.get(k) ?? 0) + n);
+        });
+        list = list.filter((k) => k.left > 0);
+      }
+      const used = [...got].filter(([, n]) => n > 0);
+      used.forEach(([k, amount], i) => { k.total += amount; k.items.push({ bill, due, amount, done: !need && i === used.length - 1, goal: true }); });
+    }
   }
   return { pay, checks, shorts, saved: held, unbacked };
 }

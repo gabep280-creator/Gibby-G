@@ -1,21 +1,23 @@
 import { useState } from "react";
-import { mergeCategory, moveMoney, shift } from "../actions";
+import { canSchedule, mergeCategory, moveMoney, putCost, shift } from "../actions";
 import { computeBudget, type MonthView } from "../engine/budget";
 import { fmtMonthShort } from "../engine/dates";
 import { money, money0 } from "../engine/money";
 import { monthRange } from "../engine/reports";
-import { needed, sources } from "../engine/targets";
+import { billsOf, needed, sources } from "../engine/targets";
 import { CARD_GROUP, type Cents, type State, type Target } from "../engine/types";
 import { edit } from "../store";
 import type { Ctx } from "./App";
-import { Amount, CatOptions, Dialog, Field, Icon, Seg } from "./bits";
+import { Amount, CatOptions, Dialog, DueDay, Field, Icon, Seg } from "./bits";
 
 export function CategoryDialog({ ctx: { s, go }, id, v, onClose, onMove }: { ctx: Ctx; id: string; v: MonthView; onClose: () => void; onMove: () => void }) {
   const c = s.cats.find((x) => x.id === id)!;
   const r = v.cats[id];
+  const bills = billsOf(s, id);
   const [name, setName] = useState(c.name);
-  const [kind, setKind] = useState<Target["kind"] | "none">(c.target?.kind ?? "none");
-  const [amount, setAmount] = useState<Cents | null>(c.target?.amount ?? 0);
+  const [kind, setKind] = useState<Target["kind"] | "none" | "bill">(bills.length ? "bill" : c.target?.kind ?? "none");
+  const [amount, setAmount] = useState<Cents | null>(bills.length ? -bills[0].amount : c.target?.amount ?? 0);
+  const [day, setDay] = useState(bills[0]?.day ?? 1);
   const t = c.target?.kind === "by" ? c.target : undefined;
   const [due, setDue] = useState(t?.due ?? "");
   const [every, setEvery] = useState(t?.every ?? 0);
@@ -30,14 +32,19 @@ export function CategoryDialog({ ctx: { s, go }, id, v, onClose, onMove }: { ctx
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
-    const target: Target | undefined = kind === "none" || !amount || amount < 0 ? undefined
+    const target: Target | undefined = kind === "none" || kind === "bill" || !amount || amount < 0 ? undefined
       : kind === "by" ? { kind, amount, ...(due ? { due } : {}), ...(due && every ? { every } : {}) } : { kind, amount };
     edit((d) => {
       const x = d.cats.find((x) => x.id === id)!;
       const old = x.name;
       x.name = name.trim() || x.name;
       for (const y of d.schedules) if (y.catId === id && y.payee === old) y.payee = x.name;
-      if (target) x.target = target; else delete x.target;
+      if (kind === "bill") { if (bills.length < 2 && amount !== null && amount >= 0) putCost(d as State, bills[0]?.id, id, amount, day); }
+      else {
+        // It is no longer a bill, so the paychecks stop treating it as one.
+        if (bills.length) d.schedules = d.schedules.filter((y) => !bills.some((b) => b.id === y.id));
+        if (target) x.target = target; else delete x.target;
+      }
       if (x.groupId !== group) { x.groupId = group; d.cats = [...d.cats.filter((y) => y.id !== id), x]; }
     }, `${name.trim() || c.name} saved`);
     onClose();
@@ -68,11 +75,15 @@ export function CategoryDialog({ ctx: { s, go }, id, v, onClose, onMove }: { ctx
           <Field label="Group"><select value={group} onChange={(e) => setGroup(e.target.value)}>{s.groups.filter((g) => g.id !== CARD_GROUP).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></Field>
         </div>}
         <fieldset>
-          <legend>Target</legend>
+          <legend>What it’s for</legend>
           <Seg label="Target type" value={kind} onChange={setKind}
-            options={c.cardId ? [["none", "None"], ["monthly", "Set aside"]] : [["none", "None"], ["monthly", "Set aside"], ["refill", "Refill to"], ["by", "Save up"]]} />
-          <small>{{ none: "No target. Assign whatever you like.", monthly: "Add this much every month, even if some is left over.", refill: "Top up to this much each month. Leftovers count toward it.", by: "Reach this total, spread evenly over the months until it’s due." }[kind]}</small>
-          {kind !== "none" && (
+            options={c.cardId ? [["none", "None"], ["monthly", "Set aside"]] : [["none", "None"], ...(canSchedule(s) ? [["bill", "Bill"] as ["bill", string]] : []), ["monthly", "Set aside"], ["refill", "Refill to"], ["by", "Save up"]]} />
+          <small>{{ none: "No target. Assign whatever you like.", bill: "Has a due date. The same bill as on Paydays: change it in either place.", monthly: "Add this much every month, even if some is left over.", refill: "Top up to this much each month. Leftovers count toward it.", by: "Reach this total, spread evenly over the months until it’s due." }[kind]}</small>
+          {kind === "bill" && (bills.length > 1 ? <p className="muted">This envelope pays {bills.length} bills. Change them on Paydays, under “Income and bills”.</p> : <div className="two">
+            <Field label="Cost"><Amount value={amount} onChange={setAmount} /></Field>
+            <Field label="Due day"><DueDay value={day} onChange={setDay} /></Field>
+          </div>)}
+          {kind !== "none" && kind !== "bill" && (
             <div className="two">
               <Field label={kind === "by" ? "Total" : "Each month"}><Amount value={amount} onChange={setAmount} /></Field>
               {kind === "by" && <Field label="Needed by (optional)"><input type="month" value={due} placeholder="YYYY-MM" pattern="\d{4}-\d{2}" onChange={(e) => setDue(e.target.value)} /></Field>}
@@ -83,7 +94,7 @@ export function CategoryDialog({ ctx: { s, go }, id, v, onClose, onMove }: { ctx
               )}
             </div>
           )}
-          {c.target && needed(c, v) > 0 && <small>Needs {money(needed(c, v))} more this month.</small>}
+          {(c.target || bills.length > 0) && needed(s, c, v) > 0 && <small>Needs {money(needed(s, c, v))} more this month.</small>}
         </fieldset>
         <footer>
           {!c.cardId && <>

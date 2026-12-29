@@ -118,6 +118,7 @@ legend { padding: 0 0 10px; }
 .plan-row.group > .act { padding-inline-end: 0 !important; }
 .plan-row .name { font-weight: 500; }
 .plan-row small { display: block; line-height: 1.35; }
+.plan-row small.short { color: var(--warn); }
 .meter { display: block; height: 4px; border-radius: 2px; background: var(--rule); margin-top: 5px; max-width: 230px; overflow: hidden; }
 .meter i { display: block; height: 100%; background: var(--soft); }
 .meter.good i { background: light-dark(#1d9a4b, #4fc77a); }
@@ -284,12 +285,12 @@ kbd { font: 600 13px "Red Hat Text", system-ui; border: 1px solid var(--rule); b
   .afford { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 620px) {
-  .plan-row { grid-template-columns: minmax(0, 1fr) 88px 104px; gap: 4px; }
+  .plan-row { grid-template-columns: minmax(0, 1fr) 98px 104px; gap: 4px; }
   .plan-row .act { display: none; }
   .assign { padding-inline: 5px; font-size: 16px; }
   .pill { padding-inline: 8px; font-size: 15px; }
   .plan-row.group > span:not(:first-child) { padding-inline-end: 6px; }
-  .bill { grid-template-columns: minmax(0, 1fr) 100px 84px; gap: 8px; }
+  .bill { grid-template-columns: minmax(0, 1fr) 92px 102px; gap: 8px; }
   .bill .row { grid-column: 1 / -1; justify-content: start; }
   .bill .row:empty, .bill.head span:last-child { display: none; }
   .side-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }

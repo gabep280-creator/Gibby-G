@@ -1,15 +1,15 @@
 import { useMemo, useState } from "react";
-import { assign, assignMany, enterDue, payBill, skipDue } from "../actions";
+import { assign, assignMany, canSchedule, enterDue, payBill, putCost, skipDue } from "../actions";
 import type { Budget, CatMonth, MonthView } from "../engine/budget";
-import { addMonths, fmtDay, fmtMonth, fmtMonthShort, monthOf } from "../engine/dates";
+import { addMonths, nextDate, fmtDay, fmtMonth, fmtMonthShort, monthOf } from "../engine/dates";
 import { forecast } from "../engine/forecast";
 import { evalAmount, money, money0, plain } from "../engine/money";
-import { billName, isBill } from "../engine/paycheck";
-import { dueMonth, needed, planFunding, type Changes } from "../engine/targets";
-import { CARD_GROUP, uid, type Category, type State } from "../engine/types";
+import { billName, isBill, payPlan, type PayPlan } from "../engine/paycheck";
+import { billsOf, dueMonth, needed, planFunding, type Changes } from "../engine/targets";
+import { CARD_GROUP, uid, type Category, type Cents, type State } from "../engine/types";
 import { edit } from "../store";
 import type { Ctx } from "./App";
-import { Dialog, Field, Icon } from "./bits";
+import { Amount, Dialog, DueDay, Field, Icon } from "./bits";
 import { CategoryDialog, GroupDialog, MoveDialog } from "./CategoryDialog";
 
 export function Plan({ ctx, month, setMonth, budget, loose }: {
@@ -26,7 +26,9 @@ export function Plan({ ctx, month, setMonth, budget, loose }: {
   const f = useMemo(() => forecast(s, today, 60, { everyday: true }), [s, today]);
   const due = s.schedules.filter((x) => x.next <= today);
   const over = s.cats.filter((c) => (v.cats[c.id]?.available ?? 0) < 0);
-  const short = s.cats.reduce((x, c) => x + (c.hidden ? 0 : needed(c, v)), 0);
+  const short = s.cats.reduce((x, c) => x + (c.hidden ? 0 : needed(s, c, v)), 0);
+  const pays = useMemo(() => payPlan(s, today), [s, today]);
+  const overBy = over.reduce((x, c) => x - v.cats[c.id].available, 0);
   const isNow = month === monthOf(today);
 
   return (
@@ -66,8 +68,9 @@ export function Plan({ ctx, month, setMonth, budget, loose }: {
         )}
         <div className="chips">
           {loose > 0 && <button type="button" onClick={() => go("activity", { loose: true })}><Icon name="warn" />{loose === 1 ? "1 transaction needs" : `${loose} transactions need`} a category</button>}
-          {over.length > 0 && <button type="button" onClick={() => setMove(over[0].id)}><Icon name="warn" />Cover {over[0].name}, {money(-v.cats[over[0].id].available)} over{over.length > 1 ? ` (and ${over.length - 1} more)` : ""}</button>}
-          {short > 0 && <button type="button" aria-pressed={onlyShort} onClick={() => setOnlyShort(!onlyShort)}>{money0(short)} short of targets</button>}
+          {over.length > 1 && v.rta >= overBy && <button type="button" onClick={() => assignMany(month, Object.fromEntries(over.map((c) => [c.id, -v.cats[c.id].available])), "Covered from ready to assign")}><Icon name="warn" />Cover {over.length} overspent envelopes, {money(overBy)}</button>}
+          {over.length > 0 && !(over.length > 1 && v.rta >= overBy) && <button type="button" onClick={() => setMove(over[0].id)}><Icon name="warn" />Cover {over[0].name}, {money(-v.cats[over[0].id].available)} over{over.length > 1 ? ` (and ${over.length - 1} more)` : ""}</button>}
+          {short > 0 && <button type="button" aria-pressed={onlyShort} onClick={() => setOnlyShort(!onlyShort)}>{money0(short)} still to set aside</button>}
           {short === 0 && onlyShort && <button type="button" aria-pressed onClick={() => setOnlyShort(false)}>Show all envelopes</button>}
         </div>
 
@@ -77,7 +80,7 @@ export function Plan({ ctx, month, setMonth, budget, loose }: {
           </div>
           {s.groups.map((g) => {
             const list = s.cats.filter((c) => c.groupId === g.id && !c.hidden);
-            const shown = onlyShort ? list.filter((c) => needed(c, v) > 0 || (v.cats[c.id]?.available ?? 0) < 0) : list;
+            const shown = onlyShort ? list.filter((c) => needed(s, c, v) > 0 || (v.cats[c.id]?.available ?? 0) < 0) : list;
             if (onlyShort && !shown.length) return null;
             const sum = (k: "assigned" | "activity" | "available") => list.reduce((x, c) => x + (v.cats[c.id]?.[k] ?? 0), 0);
             return (
@@ -89,7 +92,7 @@ export function Plan({ ctx, month, setMonth, budget, loose }: {
                   <span role="cell" className="num">{money0(sum("available"))}</span>
                 </div>
                 {shown.map((c) => (
-                  <Row key={c.id + month} c={c} v={v} onOpen={() => setCat(c.id)} onMove={() => setMove(c.id)}
+                  <Row key={c.id + month} c={c} v={v} st={status(s, c, v, today, pays)} onOpen={() => setCat(c.id)} onMove={() => setMove(c.id)}
                     onActivity={() => go("activity", c.cardId ? { accountId: c.cardId, month } : { catId: c.id, month })} />
                 ))}
                 {g.id !== CARD_GROUP && !onlyShort && <button type="button" className="link add-cat" onClick={() => setAdding(g.id)}>Add envelope</button>}
@@ -107,7 +110,7 @@ export function Plan({ ctx, month, setMonth, budget, loose }: {
       {group && s.groups.some((g) => g.id === group) && <GroupDialog s={s} id={group} onClose={() => setGroup(null)} />}
       {move && <MoveDialog key={move} s={s} v={v} id={move} onClose={() => setMove(null)} />}
       {auto && <AutoDialog s={s} v={v} budget={budget} onClose={() => setAuto(false)} />}
-      {adding !== null && <AddDialog groupId={adding} onClose={() => setAdding(null)} />}
+      {adding !== null && <AddDialog bills={canSchedule(s)} groupId={adding} onClose={() => setAdding(null)} />}
     </>
   );
 }
@@ -117,10 +120,34 @@ const empty = (s: State, month: string): MonthView => ({
   cats: Object.fromEntries(s.cats.map((c) => [c.id, { carry: 0, assigned: 0, activity: 0, available: 0, cashOver: 0, creditOver: 0 }])),
 });
 
-export function status(c: Category, v: MonthView): { text: string; tone: "good" | "warn" | "bad" | "none"; fill: number } {
+interface Status { text: string; more?: string; tone: "good" | "warn" | "bad" | "none"; fill: number; meter: boolean }
+/** One line of news about an envelope. A bill says the same here as it does on Paydays. */
+function status(s: State, c: Category, v: MonthView, today: string, pays: PayPlan | null): Status {
+  const bills = billsOf(s, c.id), now = monthOf(today), has = Math.max(0, v.cats[c.id].available);
+  const upcoming = v.month < now ? undefined : pays?.checks.filter((k) => v.month === now || monthOf(k.date) === v.month);
+  const share = (v.month === now ? upcoming?.slice(0, 1) : upcoming)?.flatMap((k) => k.items).filter((i) => i.bill.catId === c.id).reduce((x, i) => x + i.amount, 0) ?? 0;
+  const more = !share ? undefined : v.month === now ? `${money(share)} from your ${fmtDay(upcoming![0].date)} paycheck` : `${money(share)} from this month’s paychecks`;
+  if (!bills.length) return { ...targetStatus(s, c, v), more, meter: !!c.target };
+  const paid = s.txs.filter((t) => t.bill && t.catId === c.id && monthOf(t.date) === v.month).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  const done = paid ? `Paid ${fmtDay(paid.date)}` : "";
+  if (v.month < now) return { text: done, tone: v.cats[c.id].available < 0 ? "bad" : has ? "good" : "none", fill: 0, meter: false };
+  // The first due date in this month, or the next one after it.
+  const dues = bills.map((x) => {
+    let d = x.next;
+    for (let n: string | null = d; n && monthOf(d) < v.month; n = nextDate(d, x.freq, x.day)) d = n;
+    return { x, d };
+  }).sort((a, b) => (a.d < b.d ? -1 : 1));
+  const { x, d } = dues[0];
+  const cost = -x.amount, late = d < today, short = pays?.shorts.find((y) => y.bill.id === x.id && y.due === d);
+  const text = `${done ? done + ", next " : ""}${money(cost)} ${late ? "was due" : "due"} ${fmtDay(d)}`;
+  if (v.cats[c.id].available < 0) return { text: `Overspent. ${text}`, more, tone: "bad", fill: 1, meter: true };
+  return { text, more: has >= cost ? "Fully set aside" : short ? `${money(short.amount)} short` : more, tone: has >= cost ? "good" : short ? "warn" : has ? "good" : "none", fill: Math.min(1, has / cost), meter: true };
+}
+
+function targetStatus(s: State, c: Category, v: MonthView): { text: string; tone: "good" | "warn" | "bad" | "none"; fill: number } {
   const r = v.cats[c.id];
   if (r.available < 0) return { text: r.creditOver && !r.cashOver ? "Overspent on a card" : "Overspent", tone: "bad", fill: 1 };
-  const t = c.target, n = needed(c, v);
+  const t = c.target, n = needed(s, c, v);
   if (!t) return { text: "", tone: r.available ? "good" : "none", fill: 0 };
   if (t.kind === "by") {
     const due = dueMonth(c, v.month);
@@ -131,10 +158,9 @@ export function status(c: Category, v: MonthView): { text: string; tone: "good" 
   return { text: n ? `${money0(n)} more needed` : r.activity < 0 ? `${money0(-r.activity)} spent` : "Funded", tone: n ? "warn" : r.available ? "good" : "none", fill: Math.min(1, Math.max(0, have / t.amount)) };
 }
 
-function Row({ c, v, onOpen, onMove, onActivity }: { c: Category; v: MonthView; onOpen: () => void; onMove: () => void; onActivity: () => void }) {
+function Row({ c, v, st, onOpen, onMove, onActivity }: { c: Category; v: MonthView; st: Status; onOpen: () => void; onMove: () => void; onActivity: () => void }) {
   const r: CatMonth = v.cats[c.id];
   const [text, setText] = useState<string | null>(null);
-  const st = status(c, v);
   const commit = () => {
     if (text === null) return;
     const n = text.trim() ? evalAmount(text) : 0;
@@ -145,8 +171,9 @@ function Row({ c, v, onOpen, onMove, onActivity }: { c: Category; v: MonthView; 
     <div className="plan-row" role="row">
       <span role="cell">
         <button type="button" className="text name" onClick={onOpen}>{c.name}</button>
-        {(st.text || c.target) && <small>{st.text}</small>}
-        {c.target && <i className={"meter " + st.tone}><i style={{ width: st.fill * 100 + "%" }} /></i>}
+        {st.text && <small>{st.text}</small>}
+        {st.more && <small className={st.tone === "warn" && !c.target ? "short" : ""}>{st.more}</small>}
+        {st.meter && <i className={"meter " + st.tone}><i style={{ width: st.fill * 100 + "%" }} /></i>}
       </span>
       <span role="cell">
         <input className="num assign" inputMode="decimal" autoComplete="off" aria-label={`Assigned to ${c.name}`}
@@ -197,19 +224,26 @@ function AutoDialog({ s, v, budget, onClose }: { s: State; v: MonthView; budget:
   );
 }
 
-function AddDialog({ groupId, onClose }: { groupId: string; onClose: () => void }) {
+function AddDialog({ groupId, bills, onClose }: { groupId: string; bills: boolean; onClose: () => void }) {
   const [name, setName] = useState("");
+  const [cost, setCost] = useState<Cents | null>(0);
+  const [day, setDay] = useState(0);
   return (
     <Dialog title={groupId ? "Add envelope" : "Add group"} onClose={onClose}>
       <form onSubmit={(e) => {
         e.preventDefault();
         const n = name.trim();
-        if (!n) return;
-        edit((s) => { if (groupId) s.cats.push({ id: uid(), groupId, name: n }); else s.groups.push({ id: uid(), name: n }); }, `${n} added`);
+        if (!n || cost === null || cost < 0) return;
+        edit((s) => { if (groupId) { const id = uid(); s.cats.push({ id, groupId, name: n }); if (cost) putCost(s, undefined, id, cost, day); } else s.groups.push({ id: uid(), name: n }); }, `${n} added`);
         onClose();
       }}>
         <Field label="Name"><input autoFocus value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <footer><button type="submit" className="primary" disabled={!name.trim()}>Add</button></footer>
+        {groupId && bills && <div className="two">
+          <Field label="Cost each month (optional)"><Amount value={cost} onChange={setCost} /></Field>
+          <Field label="Due day"><DueDay none value={day} onChange={setDay} /></Field>
+        </div>}
+        {groupId && <small>It shows up on Paydays too, so you only enter it once.</small>}
+        <footer><button type="submit" className="primary" disabled={!name.trim() || cost === null || cost < 0}>Add</button></footer>
       </form>
     </Dialog>
   );

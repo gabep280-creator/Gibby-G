@@ -14,6 +14,7 @@ npm run build    # one self-contained file: dist/index.html
 
 - **Plan**: assign every dollar to an envelope, carry leftovers forward, cover overspending, move money. Targets can be a monthly amount, a refill level, or a total by a date that repeats.
 - **Paydays**: enter monthly income and each bill's cost and due day; see what to take from every paycheck and for which bills. "I got paid" records the income and fills the envelopes.
+- **One set of envelopes**: Plan and Paydays read the same costs and due days, so a change in either shows in both.
 - **Bills to pay**: a checklist at the top of Paydays. Mark a bill paid with one tap, or take it back.
 - **Side money**: extra income entered per week, kept out of the paycheck plan. When it arrives it goes into its own envelope.
 - **Start over**: Settings can erase the budget and go back to the first screen.
