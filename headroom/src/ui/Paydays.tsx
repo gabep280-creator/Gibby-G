@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { addBill, addSide, assignMany, canSchedule, enterDue, fixEnvelopes, getPaid, deleteSchedule, setBill, setPay, setSide, skipDue } from "../actions";
+import { addBill, addSide, assignMany, canSchedule, enterDue, fixEnvelopes, getPaid, deleteSchedule, payBill, setBill, setPay, setSide, skipDue, unpayBill } from "../actions";
 import { computeBudget } from "../engine/budget";
 import { addDays, daysBetween, fmtDay, fmtDayLong, isDate, monthOf } from "../engine/dates";
 import { money, money0 } from "../engine/money";
-import { billName, isBill, payPlan, paySchedule, payWeeks, perCheck, perMonth, sideIn, type Check, type Week } from "../engine/paycheck";
+import { billName, isBill, paidBills, payPlan, paySchedule, payWeeks, perCheck, perMonth, sideIn, type Check, type Week } from "../engine/paycheck";
 import type { Category, Cents, Schedule } from "../engine/types";
 import type { Ctx } from "./App";
 import { Amount, Field, Icon, Seg } from "./bits";
@@ -50,6 +50,8 @@ export function Paydays({ ctx }: { ctx: Ctx }) {
 
       {tab === "setup" && <PayForm key={(pay?.id ?? "") + pay?.amount + pay?.next + pay?.freq} pay={pay} today={today} />}
       {tab === "checks" && !(plan && bills.length) && <p className="empty">Fill in your income and at least one bill to see your paychecks here.</p>}
+
+      {tab === "checks" && <BillList ctx={ctx} bills={bills} />}
 
       {tab === "checks" && shorts.length > 0 && (
         <section className="warnbox" role="status">
@@ -108,6 +110,43 @@ export function Paydays({ ctx }: { ctx: Ctx }) {
         <p>Each bill is split evenly over the paydays between its last due date and its next one, after counting what’s already in its envelope. Bills due soonest get first claim on each paycheck. If a paycheck can’t stretch, the rest moves to other paydays before the due date.</p>
       </details>
     </div>
+  );
+}
+
+const SOON = 14;
+function BillList({ ctx: { s, today, open }, bills }: { ctx: Ctx; bills: Schedule[] }) {
+  const [all, setAll] = useState(false);
+  const paid = useMemo(() => paidBills(s, today), [s, today]);
+  if (!bills.length && !paid.length) return null;
+  const list = [...bills].sort((a, b) => (a.next < b.next ? -1 : a.next > b.next ? 1 : a.amount - b.amount));
+  const soon = list.filter((x) => daysBetween(today, x.next) <= SOON);
+  const shown = all ? list : soon;
+  const when = (d: string) => {
+    const n = daysBetween(today, d);
+    return n < 0 ? `was due ${fmtDay(d)}` : n === 0 ? "due today" : n === 1 ? "due tomorrow" : `due ${fmtDay(d)}`;
+  };
+  return (
+    <section id="to-pay">
+      <header className="sub"><h2>Bills to pay</h2><span className="num">{soon.length ? `${money(-soon.reduce((x, b) => x + b.amount, 0))} in the next 2 weeks` : ""}</span></header>
+      {shown.map((x) => (
+        <div className="line" key={x.id}>
+          <span className="what"><b>{billName(s, x)}</b><small className={x.next < today ? "up" : ""}>{when(x.next)}</small></span>
+          <span className="num">{money(-x.amount)}</span>
+          <button type="button" className={x.next <= today ? "primary" : ""} aria-label={`Mark ${billName(s, x)} paid`} onClick={() => payBill(x.id)}>Mark paid</button>
+        </div>
+      ))}
+      {!shown.length && <p className="muted" style={{ margin: "12px 0" }}>Nothing is due in the next 2 weeks.</p>}
+      {list.length > soon.length && <button type="button" className="link" onClick={() => setAll(!all)}>{all ? "Show only the next 2 weeks" : `Show ${list.length - soon.length} later ${list.length - soon.length === 1 ? "bill" : "bills"}`}</button>}
+      {paid.map(({ tx, latest }) => (
+        <div className="line paid" key={tx.id}>
+          <Icon name="check" />
+          <button type="button" className="text what" onClick={() => open({ tx })}><b>{s.cats.find((c) => c.id === tx.catId)?.name ?? tx.payee}</b><small>Paid {fmtDay(tx.date)}, for {fmtDay(tx.bill!.due)}</small></button>
+          <span className="num">{money(-tx.amount)}</span>
+          {latest && <button type="button" className="ghost" aria-label={`Undo: ${tx.payee} is not paid`} onClick={() => unpayBill(tx.id)}>Undo</button>}
+        </div>
+      ))}
+      {paid.length > 0 && <small>Paid a different amount? Tap the bill to change it.</small>}
+    </section>
   );
 }
 
@@ -233,8 +272,8 @@ function BillRow({ c, bill, ctx }: { c: Category; bill?: Schedule; ctx: Ctx }) {
         <option value={0} disabled>Day</option>{DAYS.map((d) => <option key={d} value={d}>{ordinal(d)}</option>)}
       </select> : <span className="num">{fmtDay(bill.next)}</span>}
       <span className="row">{close && <>
-        <button type="button" onClick={() => enterDue([bill.id])}>Paid</button>
-        <button type="button" className="ghost" title="The payment is already in Activity" onClick={() => skipDue(bill.id)}>Skip</button>
+        <button type="button" onClick={() => payBill(bill.id)}>Mark paid</button>
+        <button type="button" className="ghost" title="Move to the next due date without a payment" onClick={() => skipDue(bill.id)}>Skip</button>
       </>}</span>
     </div>
   );

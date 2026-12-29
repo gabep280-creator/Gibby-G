@@ -1,6 +1,7 @@
 import { computeBudget } from "./budget";
 import { addDays, dayInMonth, addMonths, monthOf, nextDate } from "./dates";
-import { RTA, type Cents, type Freq, type Schedule, type State } from "./types";
+import { normPayee } from "./forecast";
+import { RTA, type Cents, type Freq, type Schedule, type State, type Tx } from "./types";
 
 const PER_YEAR: Record<Freq, number> = { once: 0, weekly: 52, biweekly: 26, monthly: 12, quarterly: 4, yearly: 1 };
 
@@ -32,6 +33,22 @@ export const redate = (x: Schedule, today: string, day: number) => {
 export const nextDue = (today: string, day: number) => {
   const d = dayInMonth(monthOf(today), day);
   return d >= today ? d : dayInMonth(addMonths(monthOf(today), 1), day);
+};
+
+/** A payment already entered that looks like this bill: same amount, same envelope or payee, close to now. */
+export const findPayment = (s: State, x: Schedule, today: string) => {
+  const near = x.freq === "weekly" ? 3 : x.freq === "biweekly" ? 6 : 10;
+  const from = addDays(x.next < today ? x.next : today, -near);
+  const names = [normPayee(x.payee), normPayee(billName(s, x))].filter(Boolean);
+  return s.txs.filter((t) => !t.bill && !t.toAccountId && !t.opening && !t.splits?.length && t.amount === x.amount && t.date >= from && t.date <= today
+    && (t.catId === x.catId || (!t.catId && names.includes(normPayee(t.payee))))).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+};
+/** Payments for a due date in the last month. Only a bill's latest payment can be taken back. */
+export const paidBills = (s: State, today: string): { tx: Tx; latest: boolean }[] => {
+  const all = s.txs.filter((t) => t.bill);
+  return all.filter((t) => t.date > addDays(today, -21))
+    .map((tx) => ({ tx, latest: !all.some((t) => t.bill!.id === tx.bill!.id && t.bill!.due > tx.bill!.due) }))
+    .sort((a, b) => (a.tx.date < b.tx.date ? 1 : a.tx.date > b.tx.date ? -1 : 0));
 };
 
 export interface Week { from: string; to: string }

@@ -59,6 +59,8 @@ export interface Tx {
   toCleared?: Cleared;
   /** Opening balance of an account. */
   opening?: boolean;
+  /** The bill this paid, and the due date it settled. `found` when it was already here and only matched. */
+  bill?: { id: string; due: string; once?: true; found?: true };
 }
 
 export type Freq = "once" | "weekly" | "biweekly" | "monthly" | "quarterly" | "yearly";

@@ -155,6 +155,8 @@ legend { padding: 0 0 10px; }
 .paycheck .take small { display: block; }
 .paycheck.next .take { font-size: 17px; }
 .paycheck .sum { border-top: 1px solid var(--rule); padding-top: 8px; font-weight: 600; display: flex; justify-content: space-between; }
+.paid .icon { color: var(--good); flex: none; }
+#to-pay > .link { margin: 10px 0; }
 .extra { border-top: 1px dashed var(--soft); padding-top: 8px; display: grid; gap: 6px; }
 .side-form { display: grid; grid-template-columns: 1.3fr 1fr 1.6fr auto; gap: 10px; align-items: end; margin: 14px 0 8px; }
 .side-form button { min-height: 44px; }

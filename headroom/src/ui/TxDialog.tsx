@@ -104,7 +104,7 @@ export function TxDialog({ ctx: { s, today }, entry, onClose }: { ctx: Ctx; entr
     saveTx({
       id: tx?.id ?? uid(), date: f.date, accountId: f.accountId, payee, amount, catId, cleared: mark as 0 | 1 | 2,
       ...(f.memo.trim() ? { memo: f.memo.trim() } : {}), ...(splits.length && !move ? { splits } : {}),
-      ...(move ? { toAccountId: f.toId, toCleared: was(f.toId) } : {}), ...(tx?.opening ? { opening: true } : {}),
+      ...(move ? { toAccountId: f.toId, toCleared: was(f.toId) } : {}), ...(tx?.opening ? { opening: true } : {}), ...(tx?.bill && f.kind === "out" ? { bill: tx.bill } : {}),
     });
     if (next && fresh) {
       edit((d) => { d.schedules.push({ id: uid(), next, freq: f.freq, day, accountId: f.accountId, payee, catId, amount, ...(move ? { toAccountId: f.toId } : {}) }); });

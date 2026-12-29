@@ -1,7 +1,7 @@
 import { balances, needsCategory } from "./engine/budget";
 import { monthOf, nextDate, today } from "./engine/dates";
 import { normPayee } from "./engine/forecast";
-import { nextDue, payPlan, perCheck, redate } from "./engine/paycheck";
+import { billName, findPayment, isBill, nextDue, payPlan, perCheck, redate } from "./engine/paycheck";
 import type { Changes } from "./engine/targets";
 import { CARD_GROUP, RTA, uid, type Account, type AccountType, type Cents, type Schedule, type State, type Tx } from "./engine/types";
 import { addCard } from "./engine/ynab";
@@ -87,6 +87,35 @@ export const addSide = (payee: string, amount: Cents, date: string) =>
   }, `${payee} added`);
 export const setSide = (id: string, amount: Cents) => edit((s) => { s.schedules.find((x) => x.id === id)!.amount = amount; });
 
+const link = (x: Schedule) => ({ id: x.id, due: x.next, ...(x.freq === "once" ? { once: true as const } : {}) });
+
+/** Marks one due date paid. Uses the payment if it is already in Activity, and records it if not. */
+export function payBill(id: string) {
+  const b = getBudget();
+  const x = b?.schedules.find((y) => y.id === id);
+  if (!b || !x) return;
+  const now = today(), found = findPayment(b, x, now)?.id;
+  edit((s) => {
+    const y = s.schedules.find((y) => y.id === id)!;
+    const t = s.txs.find((t) => t.id === found);
+    if (t) { t.bill = { ...link(y), found: true }; t.catId = y.catId; }
+    else s.txs.push({ id: uid(), date: y.next > now ? now : y.next, accountId: y.accountId, payee: y.payee, amount: y.amount, catId: y.catId, cleared: 0, bill: link(y) });
+    advance(s, y);
+  }, `${billName(b, x)} marked paid${found ? ", using the payment already in Activity" : ""}`);
+}
+/** Takes a payment back: the bill is due again on the date it was. */
+export const unpayBill = (txId: string) =>
+  edit((s) => {
+    const t = s.txs.find((t) => t.id === txId);
+    if (!t?.bill) return;
+    const { id, due, once, found } = t.bill;
+    const x = s.schedules.find((y) => y.id === id);
+    if (x) x.next = due;
+    else if (once) s.schedules.push({ id, payee: t.payee, next: due, freq: "once", day: Number(due.slice(8)), accountId: t.accountId, catId: t.catId, amount: t.amount });
+    if (found) delete t.bill;
+    else s.txs = s.txs.filter((y) => y.id !== txId);
+  }, "Marked not paid");
+
 /** Records scheduled items that have come due, including any that were missed. */
 export const enterDue = (ids: string[]) =>
   edit((s) => {
@@ -98,6 +127,7 @@ export const enterDue = (ids: string[]) =>
         s.txs.push({
           id: uid(), date: x.next > now ? now : x.next, accountId: x.accountId, payee: x.payee, amount: x.amount, catId: x.catId, cleared: 0,
           ...(x.toAccountId ? { toAccountId: x.toAccountId, toCleared: 0 as const } : {}),
+          ...(isBill(s, x) ? { bill: link(x) } : {}),
         });
         advance(s, x);
         first = false;

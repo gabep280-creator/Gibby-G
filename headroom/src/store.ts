@@ -102,6 +102,7 @@ function dirty(): [string, string][] {
 }
 
 async function flush() {
+  timer = 0;
   if (!cloud) {
     try {
       localStorage.setItem(KEY, JSON.stringify(toShards(real().budget)));
@@ -191,6 +192,8 @@ export async function boot() {
   });
 }
 
+// Kept in this browser only: write the last edit now instead of losing it with the page.
+window.addEventListener("pagehide", () => { if (timer && !cloud) { clearTimeout(timer); void flush(); } });
 window.addEventListener("beforeunload", (e) => {
   if (store.sync === "saving" || store.sync === "error") { void flush(); e.preventDefault(); }
 });

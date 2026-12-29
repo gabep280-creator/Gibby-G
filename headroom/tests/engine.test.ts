@@ -5,7 +5,7 @@ import { addMonths, dayInMonth, nextDate } from "../src/engine/dates";
 import { everydaySpend, findRecurring, forecast } from "../src/engine/forecast";
 import { evalAmount, toCents } from "../src/engine/money";
 import { parseQuick } from "../src/engine/parse";
-import { nextDue, payPlan, payWeeks, perCheck, redate, sideIn } from "../src/engine/paycheck";
+import { nextDue, payPlan, findPayment, paidBills, payWeeks, perCheck, redate, sideIn } from "../src/engine/paycheck";
 import { ageOfMoney, flow, netWorth } from "../src/engine/reports";
 import { sampleBudget } from "../src/engine/sample";
 import { canon, fromShards, toShards } from "../src/engine/shards";
@@ -234,6 +234,18 @@ describe("paychecks", () => {
     expect(w).toEqual([{ from: "2026-01-01", to: "2026-01-04" }, { from: "2026-01-05", to: "2026-01-11" }, { from: "2026-01-12", to: "2026-01-18" }]);
     expect(w.map((x) => sideIn(s, x).length)).toEqual([0, 1, 0]);
     expect(payWeeks(s.schedules[0], "2026-01-05", 1)).toEqual([{ from: "2026-01-05", to: "2026-01-11" }]);
+  });
+  it("finds a payment that is already entered, but not last month's or another bill's", () => {
+    const s = base();
+    const b = bill("food", 4500, "2026-01-12");
+    s.schedules = [b];
+    s.txs = [tx({ id: "old", amount: -4500, catId: "food", date: "2025-12-12" }), tx({ id: "other", amount: -4500, catId: "fun", date: "2026-01-11" }), tx({ id: "part", amount: -4400, catId: "food", date: "2026-01-11" })];
+    expect(findPayment(s, b, "2026-01-12")).toBeUndefined();
+    s.txs.push(tx({ id: "hit", amount: -4500, catId: "food", date: "2026-01-10" }));
+    expect(findPayment(s, b, "2026-01-12")?.id).toBe("hit");
+    s.txs[3].bill = { id: b.id, due: "2026-01-12" };
+    expect(findPayment(s, b, "2026-01-12")).toBeUndefined();
+    expect(paidBills(s, "2026-01-12").map((p) => [p.tx.id, p.latest])).toEqual([["hit", true]]);
   });
   it("keeps a paid bill paid when its due day changes", () => {
     const b = (day: number, next: string) => ({ ...bill("food", 100, next), day });

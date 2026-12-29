@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
-import { assign, assignMany, enterDue, skipDue } from "../actions";
+import { assign, assignMany, enterDue, payBill, skipDue } from "../actions";
 import type { Budget, CatMonth, MonthView } from "../engine/budget";
 import { addMonths, fmtDay, fmtMonth, fmtMonthShort, monthOf } from "../engine/dates";
 import { forecast } from "../engine/forecast";
 import { evalAmount, money, money0, plain } from "../engine/money";
+import { billName, isBill } from "../engine/paycheck";
 import { dueMonth, needed, planFunding, type Changes } from "../engine/targets";
 import { CARD_GROUP, uid, type Category, type State } from "../engine/types";
 import { edit } from "../store";
@@ -56,8 +57,8 @@ export function Plan({ ctx, month, setMonth, budget, loose }: {
             <p><b>{due.length === 1 ? "1 scheduled item is due" : `${due.length} scheduled items are due`}</b></p>
             {due.map((x) => (
               <div key={x.id} className="line">
-                <span>{x.payee} <small>{fmtDay(x.next)}</small></span><span className="num">{money(x.amount)}</span>
-                <button type="button" onClick={() => enterDue([x.id])}>Enter</button><button type="button" className="ghost" onClick={() => skipDue(x.id)}>Skip</button>
+                <span>{isBill(s, x) ? billName(s, x) : x.payee} <small>{fmtDay(x.next)}</small></span><span className="num">{money(x.amount)}</span>
+                {isBill(s, x) ? <button type="button" onClick={() => payBill(x.id)}>Mark paid</button> : <button type="button" onClick={() => enterDue([x.id])}>Enter</button>}<button type="button" className="ghost" onClick={() => skipDue(x.id)}>Skip</button>
               </div>
             ))}
             {due.length > 1 && <button type="button" className="link" onClick={() => enterDue(due.map((x) => x.id))}>Enter all</button>}
