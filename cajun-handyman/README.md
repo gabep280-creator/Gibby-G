@@ -33,3 +33,7 @@ npm run preview   # http://localhost:4321
 - Specific services sit one level below and link up to their hub and across to siblings.
 - City pages exist only where there is something local to say. Do not mass-produce more by swapping names.
 - Every URL from the previous site is preserved, and `npm run check` enforces it.
+
+## Photos
+
+Every service, scene and homepage photo in `public/images` is AI-generated, except the Mason Ball portrait and the logo. They show general scenes, not completed jobs, so never caption them as finished work. Replace them with real job photos when available: add `name-480.webp`, `name-800.webp` and `name-1200.webp`, then point the entry in `content/images.json` at the new name.

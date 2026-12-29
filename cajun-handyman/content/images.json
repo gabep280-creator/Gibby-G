@@ -1,80 +1,4 @@
 {
-  "maintenance": {
-    "file": "tool-bag",
-    "widths": [
-      480,
-      620
-    ],
-    "ratio": 0.6451612903225806,
-    "alt": "Open tool bag and tool belt on a job in a home"
-  },
-  "electrical": {
-    "file": "handyman-outlet-repair",
-    "widths": [
-      480,
-      800
-    ],
-    "ratio": 0.6666666666666666,
-    "alt": "Handyman kneeling to replace a wall outlet in a home"
-  },
-  "plumbing": {
-    "file": "plumbing-repair",
-    "widths": [
-      480,
-      612
-    ],
-    "ratio": 0.6666666666666666,
-    "alt": "Plumber fitting a drain pipe with tools laid out on the floor"
-  },
-  "hvac": {
-    "file": "hvac-service",
-    "widths": [
-      480,
-      612
-    ],
-    "ratio": 0.6666666666666666,
-    "alt": "Technician checking refrigerant pressure on an outdoor AC unit"
-  },
-  "turnover": {
-    "file": "living-room-mini-split",
-    "widths": [
-      480,
-      800,
-      960
-    ],
-    "ratio": 0.6666666666666666,
-    "alt": "Living room with wood floors and a wall-mounted mini-split"
-  },
-  "interior": {
-    "file": "painted-living-room",
-    "widths": [
-      480,
-      800,
-      960
-    ],
-    "ratio": 0.5625,
-    "alt": "Painted living room with white shelving and a fireplace"
-  },
-  "exterior": {
-    "file": "house-exterior",
-    "widths": [
-      480,
-      800,
-      1200
-    ],
-    "ratio": 0.5454545454545454,
-    "alt": "Two-story house with shutters behind large oak trees"
-  },
-  "rental": {
-    "file": "house-exterior",
-    "widths": [
-      480,
-      800,
-      1200
-    ],
-    "ratio": 0.5454545454545454,
-    "alt": "Two-story house with shutters behind large oak trees"
-  },
   "team": {
     "file": "mason-ball",
     "widths": [
@@ -90,71 +14,284 @@
     "h": 119
   },
   "hero": {
-    "file": "handyman-outlet-repair",
+    "file": "louisiana-porch",
     "widths": [
       480,
-      800
+      800,
+      1200,
+      1536
     ],
     "ratio": 0.6666666666666666,
-    "alt": "Handyman kneeling to replace a wall outlet in a home"
+    "alt": "South Louisiana home with a deep front porch under a live oak"
   },
-  "punchlist": {
-    "file": "paint-touch-up",
+  "property-maintenance": {
+    "file": "property-maintenance",
     "widths": [
       480,
-      612
+      800,
+      1200
     ],
     "ratio": 0.6666666666666666,
-    "alt": "Painter touching up white trim around a door latch"
+    "alt": "Maintenance worker carrying tools past a row of brick rental units"
+  },
+  "turnover": {
+    "file": "turnover",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Clean, empty rental living room with keys on the kitchen counter"
+  },
+  "hvac": {
+    "file": "hvac",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "HVAC technician walking up to an outdoor AC unit beside a brick house"
+  },
+  "electrical-plumbing": {
+    "file": "electrical-plumbing",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Handyman tightening a drain pipe under a kitchen sink"
   },
   "improvements": {
-    "file": "farmhouse-kitchen",
+    "file": "improvements",
     "widths": [
       480,
       800,
-      960
+      1200
     ],
     "ratio": 0.6666666666666666,
-    "alt": "Bright white kitchen with a farmhouse sink and modern faucet"
+    "alt": "Updated white kitchen with brass pulls and pendant lights"
   },
-  "faucet": {
-    "file": "farmhouse-kitchen",
+  "punch-list": {
+    "file": "punch-list",
     "widths": [
       480,
       800,
-      960
+      1200
     ],
     "ratio": 0.6666666666666666,
-    "alt": "Bright white kitchen with a farmhouse sink and modern faucet"
+    "alt": "Checking off a punch list in a nearly finished house"
   },
-  "drywall": {
-    "file": "clean-white-walls",
+  "drywall-repair": {
+    "file": "drywall-repair",
     "widths": [
       480,
       800,
-      960
-    ],
-    "ratio": 0.6677083333333333,
-    "alt": "Clean white walls and trim in a bright apartment"
-  },
-  "minisplit": {
-    "file": "living-room-mini-split",
-    "widths": [
-      480,
-      800,
-      960
+      1200
     ],
     "ratio": 0.6666666666666666,
-    "alt": "Living room with wood floors and a wall-mounted mini-split"
+    "alt": "Smoothing joint compound over a wall patch"
   },
-  "flooring": {
-    "file": "living-room-mini-split",
+  "interior-painting": {
+    "file": "interior-painting",
     "widths": [
       480,
       800,
-      960
+      1200
     ],
     "ratio": 0.6666666666666666,
-    "alt": "Living room with wood floors and a wall-mounted mini-split"
+    "alt": "Painter rolling a living room wall with the trim taped off"
+  },
+  "exterior-painting": {
+    "file": "exterior-painting",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Painter brushing white paint on wood siding beside green shutters"
+  },
+  "ac-repair": {
+    "file": "ac-repair",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Technician reading a gauge set at an outdoor AC unit"
+  },
+  "mini-split-installation": {
+    "file": "mini-split-installation",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Technician mounting a mini-split unit high on a wall"
+  },
+  "hvac-maintenance": {
+    "file": "hvac-maintenance",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Hands sliding a clean air filter into a wall return"
+  },
+  "heating-repair": {
+    "file": "heating-repair",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Technician checking a furnace with a flashlight"
+  },
+  "leak-repair": {
+    "file": "leak-repair",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Tightening the base of a kitchen faucet with a wrench"
+  },
+  "garbage-disposal-repair": {
+    "file": "garbage-disposal-repair",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Fitting a garbage disposal under a kitchen sink"
+  },
+  "ceiling-fan-installation": {
+    "file": "ceiling-fan-installation",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Handyman on a ladder tightening a ceiling fan blade"
+  },
+  "light-fixture-installation": {
+    "file": "light-fixture-installation",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Handyman wiring a pendant light above a dining table"
+  },
+  "outlet-switch-repair": {
+    "file": "outlet-switch-repair",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Fastening the cover plate on a wall outlet"
+  },
+  "flooring-installation": {
+    "file": "flooring-installation",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Installer fitting a wood-look vinyl plank"
+  },
+  "trim-baseboard-installation": {
+    "file": "trim-baseboard-installation",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Nailing white baseboard along a wood floor"
+  },
+  "door-carpentry-repair": {
+    "file": "door-carpentry-repair",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Carpenter adjusting the hinge on a white interior door"
+  },
+  "fence-siding-repair": {
+    "file": "fence-siding-repair",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Replacing weathered pickets on a wood fence"
+  },
+  "water-damaged-drywall-repair": {
+    "file": "water-damaged-drywall-repair",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Fitting new drywall into a water-stained ceiling"
+  },
+  "scene-street": {
+    "file": "louisiana-street",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Shaded street of brick homes and live oaks"
+  },
+  "scene-cottage": {
+    "file": "louisiana-cottage",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Acadian-style cottage with a metal roof and front porch"
+  },
+  "scene-newbuild": {
+    "file": "louisiana-newbuild",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Newer brick and stucco home with an arched entry"
+  },
+  "scene-bayou": {
+    "file": "louisiana-bayou",
+    "widths": [
+      480,
+      800,
+      1200
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Raised home beside a bayou with cypress trees"
   }
 }

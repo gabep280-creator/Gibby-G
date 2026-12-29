@@ -2,7 +2,7 @@
 // Text supports [label](/path) links.
 export const services = [
   {
-    slug: 'property-maintenance', nav: 'Property Maintenance', name: 'Property Maintenance & Repairs', image: 'maintenance',
+    slug: 'property-maintenance', nav: 'Property Maintenance', name: 'Property Maintenance & Repairs', image: 'property-maintenance',
     desc: 'Property maintenance and repairs in Lafayette, LA: drywall, paint, fixtures, carpentry and exterior upkeep from one insured team. Free estimates.',
     lead: 'Ongoing upkeep and one-off repairs for rentals, homes and light commercial spaces, handled by one team instead of four.',
     sections: [
@@ -41,7 +41,7 @@ export const services = [
     faqs: [['Are you licensed for HVAC work in Louisiana?', 'Yes. We hold State HVAC License CL04785.'], ['Do you install mini-splits in older Lafayette homes?', 'Yes. Mini-splits are an efficient option for older homes that lack ductwork.'], ['Do you offer emergency HVAC service?', 'We prioritize urgent HVAC calls for our regular property management clients. Call us and we will tell you how soon we can be there.']],
   },
   {
-    slug: 'electrical-plumbing', nav: 'Electrical & Plumbing', name: 'Electrical & Plumbing Repairs', image: 'plumbing',
+    slug: 'electrical-plumbing', nav: 'Electrical & Plumbing', name: 'Electrical & Plumbing Repairs', image: 'electrical-plumbing',
     desc: 'Light electrical and plumbing repairs in Lafayette, LA: leaks, faucets, toilets, outlets, ceiling fans and disposals. Free estimates from a local team.',
     lead: 'The dead outlet, the running toilet, the drip under the sink. We handle the small jobs that are hard to get a specialist out for.',
     sections: [
@@ -67,7 +67,7 @@ export const services = [
     faqs: [['What is the best flooring for rental properties in Louisiana?', 'We usually recommend luxury vinyl plank. It is durable, water resistant and looks current.'], ['Can you help me choose upgrades with the best return?', 'Yes. We work with local investors regularly and can help you decide where the budget will show most.'], ['Do you handle exterior improvements?', 'Yes. We handle exterior painting, lighting upgrades and minor landscaping enhancements.']],
   },
   {
-    slug: 'punch-list', nav: 'Punch List & Builders', name: 'Punch List & Builder Support', image: 'punchlist',
+    slug: 'punch-list', nav: 'Punch List & Builders', name: 'Punch List & Builder Support', image: 'punch-list',
     desc: 'Punch list completion and warranty repair support for builders in Lafayette, LA. Touch-ups, hardware and final details by an insured team.',
     lead: 'We close out the last 5 percent of the job, so your main crew can move to the next build.',
     sections: [
@@ -80,7 +80,7 @@ export const services = [
     faqs: [['Do you work directly with homeowners on warranty calls?', 'Yes. We can represent your building company professionally and deal with the homeowner directly.'], ['Can we hire you for ongoing support across multiple sites?', 'Yes. We can serve as your ongoing punch-out team for projects across Acadiana.'], ['Are your workers insured to be on active construction sites?', 'Yes. Our team is insured and follows standard job site safety protocols.']],
   },
   {
-    slug: 'drywall-repair', nav: 'Drywall Repair', name: 'Drywall Repair', image: 'drywall', category: 'Dry wall contractor',
+    slug: 'drywall-repair', nav: 'Drywall Repair', name: 'Drywall Repair', image: 'drywall-repair', category: 'Dry wall contractor',
     desc: 'Drywall repair in Lafayette, LA. Holes, cracks and water damage patched, textured and left ready for paint, often within 24 to 48 hours.',
     lead: 'Holes, cracks and water damage patched, textured to match and left ready for paint. Many repairs are done in a single visit.',
     sections: [
@@ -93,7 +93,7 @@ export const services = [
     faqs: [['How long does drywall repair take?', 'Most small to medium repairs take a single visit, typically a few hours depending on drying time.'], ['Can you match my wall texture?', 'Yes. We match the existing texture so the repair blends in.'], ['Do you repair water-damaged drywall?', 'Yes, and we will tell you if the damage suggests a larger leak worth investigating.']],
   },
   {
-    slug: 'interior-painting', nav: 'Interior Painting', name: 'Interior Painting', image: 'interior', category: 'Painter',
+    slug: 'interior-painting', nav: 'Interior Painting', name: 'Interior Painting', image: 'interior-painting', category: 'Painter',
     desc: 'Interior painting in Lafayette, LA for homes and rentals. Walls, trim and ceilings with prep included. Most single rooms are done in a day.',
     lead: 'Walls, trim and ceilings for homes and rentals. Most single rooms are finished in a day.',
     sections: [
@@ -106,7 +106,7 @@ export const services = [
     faqs: [['Do you provide the paint?', 'We can supply it or use a color and brand you provide.'], ['How long does interior painting take?', 'A single room typically takes one day. Full turnovers usually fall within our standard 3 to 5 days.'], ['Can you match my wall color for touch-ups?', 'Yes. We color match existing paint for spot repairs.']],
   },
   {
-    slug: 'exterior-painting', nav: 'Exterior Painting', name: 'Exterior Painting', image: 'exterior',
+    slug: 'exterior-painting', nav: 'Exterior Painting', name: 'Exterior Painting', image: 'exterior-painting',
     desc: 'Exterior painting in Lafayette, LA. Siding, trim, shutters and doors, with scraping, priming and caulking done first. Free estimates.',
     lead: 'Siding, trim, shutters and doors, prepped properly so the finish stands up to Louisiana sun, humidity and rain.',
     sections: [
@@ -121,7 +121,7 @@ export const services = [
 
   // ---- Specific services ----
   {
-    slug: 'ac-repair', parent: 'hvac', nav: 'AC Repair', name: 'AC Repair', image: 'hvac', category: 'Air conditioning repair service',
+    slug: 'ac-repair', parent: 'hvac', nav: 'AC Repair', name: 'AC Repair', image: 'ac-repair', category: 'Air conditioning repair service',
     desc: 'AC repair in Lafayette, LA by a licensed HVAC team (CL04785). Clear diagnosis, repair-or-replace advice and upfront pricing. Call (337) 213-1787.',
     lead: 'AC not cooling? We find the cause, tell you what it costs to fix and get it running again.',
     sections: [
@@ -133,7 +133,7 @@ export const services = [
     faqs: [['Why is my AC running but not cooling?', 'A dirty filter, a frozen or dirty coil, low refrigerant or a failed outdoor component are all common causes. A diagnostic tells you which.'], ['Do you repair AC units in rental properties?', 'Yes. Rentals are a large part of our work, and we can coordinate access with your tenant.'], ['Are you licensed?', 'Yes. Louisiana State HVAC License CL04785.']],
   },
   {
-    slug: 'mini-split-installation', parent: 'hvac', nav: 'Mini-Split Installation', name: 'Mini-Split Installation', image: 'minisplit',
+    slug: 'mini-split-installation', parent: 'hvac', nav: 'Mini-Split Installation', name: 'Mini-Split Installation', image: 'mini-split-installation',
     desc: 'Mini-split installation in Lafayette, LA. Sizing, selection and licensed installation for additions, garages and older homes without ducts.',
     lead: 'Ductless cooling and heating for additions, garages and older homes. We size it, help you choose it and install it.',
     sections: [
@@ -145,7 +145,7 @@ export const services = [
     faqs: [['Do mini-splits heat as well as cool?', 'Most systems are heat pumps, so one unit does both. That suits our mild winters well.'], ['Can one outdoor unit serve several rooms?', 'Yes. Multi-zone systems connect several indoor units to one outdoor unit.'], ['Will a mini-split work in an older house?', 'Yes. It needs only a small opening through the wall, which is why it suits homes without ducts.']],
   },
   {
-    slug: 'hvac-maintenance', parent: 'hvac', nav: 'HVAC Maintenance', name: 'HVAC Maintenance & Tune-Ups', image: 'hvac',
+    slug: 'hvac-maintenance', parent: 'hvac', nav: 'HVAC Maintenance', name: 'HVAC Maintenance & Tune-Ups', image: 'hvac-maintenance',
     desc: 'HVAC maintenance and AC tune-ups in Lafayette, LA. Coil cleaning, filter changes and seasonal checks for homes and rental portfolios.',
     lead: 'Coil cleaning, filter changes and seasonal tune-ups that catch problems before the first 95-degree week.',
     sections: [
@@ -157,7 +157,7 @@ export const services = [
     faqs: [['How often should I change my filter?', 'Check it monthly in summer. Many homes need a change every 1 to 3 months, sooner with pets.'], ['Do you offer maintenance plans?', 'Yes. We offer routine plans for homeowners, landlords and property managers.'], ['Can you service several rentals in one trip?', 'Yes. Send us the addresses and we will schedule them together where we can.']],
   },
   {
-    slug: 'heating-repair', parent: 'hvac', nav: 'Heating Repair', name: 'Heating Repair', image: 'hvac',
+    slug: 'heating-repair', parent: 'hvac', nav: 'Heating Repair', name: 'Heating Repair', image: 'heating-repair',
     desc: 'Heating repair in Lafayette, LA from a licensed HVAC team (CL04785). No heat, weak airflow or a system that will not start? Get a clear diagnosis.',
     lead: 'We do not need the heat often, but when a freeze is on the way it has to work.',
     sections: [
@@ -169,7 +169,7 @@ export const services = [
     faqs: [['Why is my heater blowing cool air?', 'It can be a thermostat setting, a clogged filter or a failed part. Heat pumps also blow cooler air for a few minutes while they defrost.'], ['Can you check the heat during a turnover?', 'Yes. We can include heating in the fixture and system checks on a [make-ready](/services/turnover).'], ['Do mini-splits need heating service too?', 'Yes. The same unit heats and cools, so clean filters and coils matter in both seasons.']],
   },
   {
-    slug: 'leak-repair', parent: 'electrical-plumbing', nav: 'Leak, Faucet & Toilet Repair', name: 'Leak, Faucet & Toilet Repair', image: 'plumbing',
+    slug: 'leak-repair', parent: 'electrical-plumbing', nav: 'Leak, Faucet & Toilet Repair', name: 'Leak, Faucet & Toilet Repair', image: 'leak-repair',
     desc: 'Leak repair in Lafayette, LA. Dripping faucets, running toilets and under-sink leaks fixed before they cause water damage. Free estimates.',
     lead: 'Dripping faucets, running toilets and under-sink leaks, fixed before they ruin the cabinet or the floor.',
     sections: [
@@ -181,7 +181,7 @@ export const services = [
     faqs: [['How quickly can you fix a leak?', 'We treat active leaks as high priority. Call rather than using the form so we can respond faster.'], ['Should I repair or replace an old faucet?', 'If parts are available, repair is often cheaper. With heavy corrosion, a new faucet is usually the better value.'], ['Do you replace main sewer lines?', 'No. That may need a specialized master contractor. We focus on fixtures and accessible leaks.']],
   },
   {
-    slug: 'garbage-disposal-repair', parent: 'electrical-plumbing', nav: 'Garbage Disposals', name: 'Garbage Disposal Repair & Replacement', image: 'plumbing',
+    slug: 'garbage-disposal-repair', parent: 'electrical-plumbing', nav: 'Garbage Disposals', name: 'Garbage Disposal Repair & Replacement', image: 'garbage-disposal-repair',
     desc: 'Garbage disposal repair and replacement in Lafayette, LA. Jammed, leaking or dead units fixed or swapped out. Free estimates.',
     lead: 'Jammed, leaking or completely dead. We repair the disposal if it is worth repairing and replace it if it is not.',
     sections: [
@@ -193,7 +193,7 @@ export const services = [
     faqs: [['Why does my disposal hum but not spin?', 'It is usually jammed. Turn it off so the motor does not overheat, then try the reset and hex key.'], ['Can you replace a unit I already bought?', 'Yes. Tell us the model when you request a quote.'], ['What should not go down a disposal?', 'Grease, rice, bones and fibrous peels. After a crawfish boil, shells go in the trash.']],
   },
   {
-    slug: 'ceiling-fan-installation', parent: 'electrical-plumbing', nav: 'Ceiling Fan Installation', name: 'Ceiling Fan Installation', image: 'electrical',
+    slug: 'ceiling-fan-installation', parent: 'electrical-plumbing', nav: 'Ceiling Fan Installation', name: 'Ceiling Fan Installation', image: 'ceiling-fan-installation',
     desc: 'Ceiling fan installation in Lafayette, LA. Replacement fans or new locations, with the right support box and wiring. Free estimates.',
     lead: 'Swap an old fan, replace a light with a fan or add one where there is nothing now.',
     sections: [
@@ -205,7 +205,7 @@ export const services = [
     faqs: [['Can you install a fan where there is not one now?', 'Yes. We can run the wiring and install the bracing box needed to support it.'], ['Can you install a fan I bought?', 'Yes. Send us the model or a photo of the box with your request.'], ['Which direction should a fan spin in summer?', 'Counterclockwise on most fans, so you feel air moving down.']],
   },
   {
-    slug: 'light-fixture-installation', parent: 'electrical-plumbing', nav: 'Light Fixture Installation', name: 'Light Fixture Installation', image: 'faucet',
+    slug: 'light-fixture-installation', parent: 'electrical-plumbing', nav: 'Light Fixture Installation', name: 'Light Fixture Installation', image: 'light-fixture-installation',
     desc: 'Light fixture installation in Lafayette, LA. LED fixtures, recessed lighting and exterior security lights for homes and rentals.',
     lead: 'LED fixtures, recessed lighting and exterior security lights, installed safely and hung straight.',
     sections: [
@@ -217,7 +217,7 @@ export const services = [
     faqs: [['Do I need to buy the fixture first?', 'You can, or we can help you choose one that suits the space and budget.'], ['Can you replace every fixture in a unit at once?', 'Yes. It is common during a [turnover](/services/turnover) and more efficient than separate visits.'], ['Why do my new LEDs flicker?', 'An older dimmer is a frequent cause. A compatible one often solves it.']],
   },
   {
-    slug: 'outlet-switch-repair', parent: 'electrical-plumbing', nav: 'Outlets & Switches', name: 'Outlet & Switch Repair', image: 'electrical',
+    slug: 'outlet-switch-repair', parent: 'electrical-plumbing', nav: 'Outlets & Switches', name: 'Outlet & Switch Repair', image: 'outlet-switch-repair',
     desc: 'Outlet and switch repair in Lafayette, LA. Dead outlets, faulty switches and GFCI upgrades for kitchens and bathrooms. Free estimates.',
     lead: 'Dead outlets, loose plugs, faulty switches and GFCI upgrades for kitchens, bathrooms and exterior walls.',
     sections: [
@@ -229,7 +229,7 @@ export const services = [
     faqs: [['Why did several outlets stop working at once?', 'Often a tripped GFCI or breaker. If resetting them does not help, a connection may have failed.'], ['Do you rewire whole houses?', 'No. We handle light electrical repairs. A full rewire may need a specialized master contractor.'], ['Can you update all the outlets in a rental?', 'Yes. We can do it as one visit or as part of a make-ready.']],
   },
   {
-    slug: 'flooring-installation', parent: 'improvements', nav: 'Flooring Installation', name: 'Flooring Installation', image: 'flooring', category: 'Flooring contractor',
+    slug: 'flooring-installation', parent: 'improvements', nav: 'Flooring Installation', name: 'Flooring Installation', image: 'flooring-installation', category: 'Flooring contractor',
     desc: 'Flooring installation in Lafayette, LA. Vinyl plank, laminate and tile for homes and rentals, with help choosing materials. Free estimates.',
     lead: 'Vinyl plank, laminate and tile, installed for homes, rentals and flips.',
     sections: [
@@ -241,7 +241,7 @@ export const services = [
     faqs: [['What flooring do you recommend for rentals?', 'Luxury vinyl plank, for its durability, water resistance and looks.'], ['Can you help me pick materials?', 'Yes. We help source options that suit your budget and how the space is used.'], ['Can flooring be part of a turnover?', 'Yes, though it adds time beyond a standard 3 to 5 day turnover. We will give you a schedule with the quote.']],
   },
   {
-    slug: 'trim-baseboard-installation', parent: 'improvements', nav: 'Trim & Baseboards', name: 'Trim & Baseboard Installation', image: 'interior',
+    slug: 'trim-baseboard-installation', parent: 'improvements', nav: 'Trim & Baseboards', name: 'Trim & Baseboard Installation', image: 'trim-baseboard-installation',
     desc: 'Trim, baseboard and crown molding installation in Lafayette, LA. Clean joints, caulked and ready for paint. Free estimates.',
     lead: 'Baseboards, crown molding and wainscoting with tight joints, caulked and ready for paint.',
     sections: [
@@ -253,7 +253,7 @@ export const services = [
     faqs: [['Can you match my existing baseboards?', 'Often, yes. Send a photo of the profile and we will look for a match.'], ['Do you replace only a damaged section?', 'Yes. A section can be replaced if a matching profile is available.'], ['Should trim go in before or after flooring?', 'Usually after, so it covers the edge of the new floor.']],
   },
   {
-    slug: 'door-carpentry-repair', parent: 'property-maintenance', nav: 'Door Repair & Carpentry', name: 'Door Repair & Carpentry', image: 'punchlist',
+    slug: 'door-carpentry-repair', parent: 'property-maintenance', nav: 'Door Repair & Carpentry', name: 'Door Repair & Carpentry', image: 'door-carpentry-repair',
     desc: 'Door repair and carpentry in Lafayette, LA. Sticking doors, damaged trim, cabinet repairs and hardware replacement. Free estimates.',
     lead: 'Doors that stick, latches that miss, cabinets that sag and trim that has seen better days.',
     sections: [
@@ -265,7 +265,7 @@ export const services = [
     faqs: [['Can a sticking door be fixed without replacing it?', 'Usually. Adjusting the hinges or planing the edge solves most of them.'], ['Is a small job worth a visit?', 'Yes. Small jobs are what we do. If you have several, put them on one list and we will handle them together.'], ['Do you do full structural remodels?', 'No. We focus on repairs, light renovations and cosmetic upgrades.']],
   },
   {
-    slug: 'fence-siding-repair', parent: 'property-maintenance', nav: 'Fence & Siding Repair', name: 'Fence & Siding Repair', image: 'exterior',
+    slug: 'fence-siding-repair', parent: 'property-maintenance', nav: 'Fence & Siding Repair', name: 'Fence & Siding Repair', image: 'fence-siding-repair',
     desc: 'Fence and siding repair in Lafayette, LA. Leaning posts, broken pickets, and loose or rotted siding fixed before moisture spreads.',
     lead: 'Broken pickets, leaning sections, and loose or rotted siding fixed before the next storm finds the weak spot.',
     sections: [
@@ -277,7 +277,7 @@ export const services = [
     faqs: [['Can you repair part of a fence?', 'Yes. If the rest is sound, we replace only the damaged section.'], ['Why is my fence leaning?', 'Usually a post has rotted at ground level or loosened in saturated soil.'], ['How do I know if siding is rotted?', 'Press it gently with a screwdriver. If it feels soft or crumbles, it needs replacing.']],
   },
   {
-    slug: 'water-damaged-drywall-repair', parent: 'drywall-repair', nav: 'Water-Damaged Drywall', name: 'Water-Damaged Drywall Repair', image: 'drywall',
+    slug: 'water-damaged-drywall-repair', parent: 'drywall-repair', nav: 'Water-Damaged Drywall', name: 'Water-Damaged Drywall Repair', image: 'water-damaged-drywall-repair',
     desc: 'Water-damaged drywall repair in Lafayette, LA. Stained ceilings and soft walls cut out, replaced, textured and ready for paint.',
     lead: 'Stained ceilings and soft walls cut out, replaced and textured to match, once we know where the water came from.',
     sections: [
