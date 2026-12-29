@@ -36,7 +36,7 @@ export function evalAmount(text: string): Cents | null {
   const s = text.replace(/[^\d.,+\-*/()]/g, "");
   if (!s) return null;
   if (!/[+\-*/]/.test(s.slice(1))) return toCents(s);
-  const tokens = s.replace(/,/g, "").match(/\d+\.?\d*|\.\d+|[+\-*/()]/g) ?? [];
+  const tokens = s.replace(/,(?=\d{1,2}(?:\D|$))/g, ".").replace(/,/g, "").match(/\d+\.?\d*|\.\d+|[+\-*/()]/g) ?? [];
   let i = 0;
   const atom = (): number => {
     const t = tokens[i++];

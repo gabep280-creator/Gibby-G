@@ -4,6 +4,7 @@ import { claude } from "../claude";
 import { onBudget } from "../engine/budget";
 import { nextDate } from "../engine/dates";
 import { money } from "../engine/money";
+import { perMonth } from "../engine/paycheck";
 import { guessCategory, parseQuick } from "../engine/parse";
 import { RTA, uid, type Cents, type Freq, type Split } from "../engine/types";
 import { edit, getBudget, say } from "../store";
@@ -78,16 +79,20 @@ export function TxDialog({ ctx: { s, today }, entry, onClose }: { ctx: Ctx; entr
     const move = f.kind === "move";
     const day = Number(f.date.slice(8));
     if (planning) {
+      // The paycheck remembers the monthly income it came from.
+      const monthly = schedule?.monthly === undefined || f.kind !== "in" || f.freq === "once" ? undefined
+        : schedule.amount === amount && schedule.freq === f.freq ? schedule.monthly : perMonth({ amount, freq: f.freq });
       saveSchedule({
         id: schedule?.id ?? uid(), next: f.date, freq: f.freq, day: schedule && schedule.next === f.date ? schedule.day : day,
         accountId: f.accountId, payee, catId, amount, ...(move ? { toAccountId: f.toId } : {}),
-        ...(schedule?.side && f.kind === "in" && f.freq === "once" ? { side: true as const } : {}),
+        ...(schedule?.side && f.kind === "in" && f.freq === "once" ? { side: true as const } : {}), ...(monthly !== undefined ? { monthly } : {}),
       });
       return close();
     }
-    if (fresh && f.date > today && f.freq === "once") {
-      // A future one-off belongs on the schedule, so it shows in the forecast and not in balances.
-      saveSchedule({ id: uid(), next: f.date, freq: "once", day, accountId: f.accountId, payee, catId, amount, ...(move ? { toAccountId: f.toId } : {}) });
+    if (fresh && f.date > today) {
+      if (f.splits.length) return setError("Something in the future can’t be split yet. Add it whole, then split it once it’s entered.");
+      // Anything in the future belongs on the schedule, so it shows in the forecast and not in balances.
+      saveSchedule({ id: uid(), next: f.date, freq: f.freq, day, accountId: f.accountId, payee, catId, amount, ...(move ? { toAccountId: f.toId } : {}) });
       return close();
     }
     lastAccount = f.accountId;

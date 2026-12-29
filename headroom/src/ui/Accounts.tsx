@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { addAccount, deleteAccount, reconcile, renameAccount } from "../actions";
+import { addAccount, deleteAccount, reconcile, rehome, renameAccount } from "../actions";
 import type { Balance } from "../engine/budget";
 import { fmtDay } from "../engine/dates";
 import { money } from "../engine/money";
@@ -69,10 +69,10 @@ function EditAccount({ a, count, onClose }: { a: Account; count: number; onClose
     <Dialog title={a.name} onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); if (name.trim()) renameAccount(a.id, name.trim()); onClose(); }}>
         <Field label="Name"><input value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        {sure && <p className="error" role="alert"><Icon name="warn" /> This removes the account and its {count} transactions. Closing it instead keeps your history.</p>}
+        {sure && <p className="error" role="alert"><Icon name="warn" /> This removes the account and its {count} transactions. Your paycheck and bills stay. Closing it instead keeps your history.</p>}
         <footer>
           <button type="button" className="ghost danger" onClick={() => { if (!sure) return setSure(true); deleteAccount(a); onClose(); }}>{sure ? "Delete it all" : "Delete"}</button>
-          <button type="button" onClick={() => { edit((s) => { const x = s.accounts.find((x) => x.id === a.id)!; if (x.closed) delete x.closed; else x.closed = true; }, a.closed ? "Account reopened" : "Account closed"); onClose(); }}>{a.closed ? "Reopen" : "Close account"}</button>
+          <button type="button" onClick={() => { edit((s) => { const x = s.accounts.find((x) => x.id === a.id)!; if (x.closed) delete x.closed; else x.closed = true; rehome(s); }, a.closed ? "Account reopened" : "Account closed"); onClose(); }}>{a.closed ? "Reopen" : "Close account"}</button>
           <button type="submit" className="primary">Save</button>
         </footer>
       </form>

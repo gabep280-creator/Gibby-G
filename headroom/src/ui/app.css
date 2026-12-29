@@ -51,6 +51,7 @@ button.link:hover, button.text:hover { background: none; text-decoration: underl
 button.text { font-weight: 500; text-align: start; justify-content: start; font-size: inherit; }
 
 input, select { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid light-dark(#b9bdc9, #4a5061); border-radius: 8px; min-height: 44px; padding: 8px 11px; width: 100%; }
+input[aria-invalid="true"] { border: 2px solid var(--bad); }
 input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; flex: none; accent-color: var(--blue); margin: 0; }
 input[type="file"] { padding: 8px; font-size: 14px; }
 .field { display: grid; gap: 5px; align-content: start; }

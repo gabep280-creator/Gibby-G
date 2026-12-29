@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { enterDue, saveSchedule } from "../actions";
-import { fmtDay, fmtDayLong } from "../engine/dates";
+import { addDays, daysBetween, fmtDay, fmtDayLong } from "../engine/dates";
 import { everydaySpend, findRecurring, forecast, type Found } from "../engine/forecast";
 import { money, money0 } from "../engine/money";
 import { uid, type Cents } from "../engine/types";
@@ -17,10 +17,15 @@ export function ForecastView({ ctx: { s, today, open } }: { ctx: Ctx }) {
   const [amount, setAmount] = useState<Cents | null>(0);
   const [date, setDate] = useState(today);
   const f = useMemo(() => forecast(s, today, days, { everyday, savings }), [s, today, days, everyday, savings]);
-  const what = useMemo(() => (amount && amount > 0 && date ? forecast(s, today, days, { everyday, savings, extra: { amount, date } }) : null), [s, today, days, everyday, savings, amount, date]);
+  // A purchase after the end of the chart still needs looking at, up to two years out.
+  const last = addDays(today, 730);
+  const when = !date || date < today ? today : date > last ? last : date;
+  const span = Math.max(days, daysBetween(today, when));
+  const what = useMemo(() => (amount && amount > 0 ? forecast(s, today, span, { everyday, savings, extra: { amount, date: when } }) : null), [s, today, span, everyday, savings, amount, when]);
+  const far = useMemo(() => (span === days ? f : forecast(s, today, span, { everyday, savings })), [f, s, today, span, days, everyday, savings]);
   const found = useMemo(() => findRecurring(s, today), [s, today]);
   const avg = useMemo(() => everydaySpend(s, today), [s, today]);
-  const safe = Math.max(0, f.points.filter((p) => p.date >= date).reduce((x, p) => Math.min(x, p.value), Infinity));
+  const safe = Math.max(0, far.points.filter((p) => p.date >= when).reduce((x, p) => Math.min(x, p.value), Infinity));
   const next = f.points.flatMap((p) => p.events);
   const track = (x: Found) => saveSchedule({ id: uid(), payee: x.payee, next: x.next, freq: x.freq, day: x.day, accountId: x.accountId, catId: x.catId, amount: x.amount });
   return (
@@ -34,7 +39,7 @@ export function ForecastView({ ctx: { s, today, open } }: { ctx: Ctx }) {
         </div>
         <Seg label="Days ahead" value={days} onChange={setDays} options={[[30, "30 days"], [60, "60"], [90, "90"], [180, "180"]]} />
       </header>
-      <LineChart step label="Cash day by day" points={f.points.map((p) => ({ label: fmtDay(p.date), value: p.value }))} other={what?.points.map((p) => p.value)}
+      <LineChart step label="Cash day by day" points={f.points.map((p) => ({ label: fmtDay(p.date), value: p.value }))} other={what?.points.slice(0, f.points.length).map((p) => p.value)}
         mark={{ index: f.points.indexOf(f.low), text: "Low " + money0(f.low.value) }}
         tip={(i) => { const p = f.points[i]; return <><b>{fmtDayLong(p.date)}</b><span className="num">{money(p.value)}</span>{what && <span className="num">{money(what.points[i].value)} if you buy it</span>}{p.events.map((e, j) => <span key={j}>{e.payee} {money(e.amount)}</span>)}</>; }} />
       <label className="check"><input type="checkbox" checked={everyday} onChange={(e) => setEveryday(e.target.checked)} disabled={!avg} />
@@ -47,14 +52,14 @@ export function ForecastView({ ctx: { s, today, open } }: { ctx: Ctx }) {
           <h2>Can I afford it?</h2>
           <div className="two">
             <Field label="Price"><Amount value={amount} onChange={setAmount} /></Field>
-            <Field label="When"><input type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+            <Field label="When"><input type="date" min={today} max={last} value={date} onChange={(e) => setDate(e.target.value)} /></Field>
           </div>
         </div>
         <p role="status">{what
           ? what.low.value < 0
             ? <><b>Not yet.</b> You’d be {money(-what.low.value)} short on {fmtDay(what.low.date)}. The most you could spend is {money0(safe)}.</>
             : <><b>Yes.</b> Your low point becomes {money(what.low.value)} on {fmtDay(what.low.date)}. Check that an envelope covers it too.</>
-          : <>You could spend up to <b>{money0(Number.isFinite(safe) ? safe : 0)}</b> and still cover everything in the next {days} days.</>}</p>
+          : <>You could spend up to <b>{money0(safe)}</b> and still cover everything in the next {span} days.</>}</p>
       </section>
 
       <div className="cols">

@@ -16,6 +16,18 @@ export const paySchedule = (s: State): Schedule | undefined =>
 export const isBill = (s: State, x: Schedule) =>
   x.amount < 0 && !!x.catId && x.catId !== RTA && s.cats.some((c) => c.id === x.catId);
 
+/** Bills go by their envelope's name, unless several share one envelope. */
+export const billName = (s: State, bill: Schedule) =>
+  s.schedules.some((x) => x.id !== bill.id && x.catId === bill.catId && isBill(s, x)) ? bill.payee
+    : s.cats.find((c) => c.id === bill.catId)?.name ?? bill.payee;
+
+/** The next due date after a bill's day is changed. One already paid for this month stays paid. */
+export const redate = (x: Schedule, today: string, day: number) => {
+  const paid = x.next > nextDue(today, x.day);
+  const same = dayInMonth(monthOf(x.next), day);
+  return paid && same >= today ? same : nextDue(today, day);
+};
+
 /** The next time a day of the month comes round, today included. */
 export const nextDue = (today: string, day: number) => {
   const d = dayInMonth(monthOf(today), day);

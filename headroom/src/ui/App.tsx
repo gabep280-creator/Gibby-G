@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { balances, computeBudget, needsCategory } from "../engine/budget";
 import { addMonths, monthOf, today as readToday } from "../engine/dates";
 import { money, setCurrency } from "../engine/money";
-import type { Schedule, State, Tx } from "../engine/types";
+import { RTA, type Schedule, type State, type Tx } from "../engine/types";
 import { endDemo, hush, redo, retrySave, undo, useStore } from "../store";
 import { Accounts } from "./Accounts";
 import { Activity, type Filter } from "./Activity";
@@ -44,10 +44,18 @@ export function App() {
 
   useEffect(() => {
     const f = () => { setView(readView()); };
-    const t = setInterval(() => setToday(readToday()), 60_000);
+    const tick = () => setToday(readToday());
+    const t = setInterval(tick, 60_000);
     addEventListener("hashchange", f);
-    return () => { removeEventListener("hashchange", f); clearInterval(t); };
+    document.addEventListener("visibilitychange", tick);
+    return () => { removeEventListener("hashchange", f); document.removeEventListener("visibilitychange", tick); clearInterval(t); };
   }, []);
+  // Left open past midnight on the last of the month: move on with the calendar.
+  const [seen, setSeen] = useState(today);
+  if (seen !== today) {
+    if (month === monthOf(seen)) setMonth(monthOf(today));
+    setSeen(today);
+  }
   useEffect(() => { scrollTo(0, 0); }, [view]);
   useEffect(() => {
     if (!toast) return;
@@ -91,6 +99,7 @@ export function App() {
 
   if (!s || !budget) return <>{strip}<Welcome sync={sync} today={today} />{note}</>;
 
+  const gone = (filter.accountId && !s.accounts.some((a) => a.id === filter.accountId)) || (filter.catId && filter.catId !== RTA && !s.cats.some((c) => c.id === filter.catId));
   const go = (v: View, f?: Filter) => { if (f) setFilter(f); location.hash = v; };
   const ctx: Ctx = { s, today, open: setEntry, go };
 
@@ -120,7 +129,7 @@ export function App() {
         {strip}
         {view === "plan" && <Plan ctx={ctx} month={month} setMonth={setMonth} budget={budget} loose={loose} />}
         {view === "paydays" && <Paydays ctx={ctx} />}
-        {view === "activity" && <Activity ctx={ctx} filter={filter} setFilter={setFilter} bal={bal} />}
+        {view === "activity" && <Activity ctx={ctx} filter={gone ? {} : filter} setFilter={setFilter} bal={bal} />}
         {view === "forecast" && <ForecastView ctx={ctx} />}
         {view === "insights" && <Insights ctx={ctx} />}
         {view === "accounts" && <Accounts ctx={ctx} bal={bal} onSettings={() => setSettings(true)} />}

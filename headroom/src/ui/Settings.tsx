@@ -5,9 +5,11 @@ import { plain } from "../engine/money";
 import { fromShards, toShards } from "../engine/shards";
 import { edit, redo, replace, say, undo, useStore } from "../store";
 import type { Ctx } from "./App";
-import { Dialog, Field, catName } from "./bits";
+import { Dialog, Field, Icon, catName } from "./bits";
 import { ImportYnab } from "./Import";
 import { CURRENCIES } from "./Welcome";
+
+const show = (el: HTMLElement | null) => el?.scrollIntoView({ block: "end" });
 
 export function Settings({ ctx: { s, today }, onClose }: { ctx: Ctx; onClose: () => void }) {
   const { sync } = useStore();
@@ -15,6 +17,7 @@ export function Settings({ ctx: { s, today }, onClose }: { ctx: Ctx; onClose: ()
   const [ynab, setYnab] = useState(false);
   const [error, setError] = useState("");
   const save = async (name: string, data: string) => { const e = await saveFile(name, data); if (e) setError(e); };
+  const backup = () => void save(`headroom-backup-${today}.json`, JSON.stringify(toShards(s)));
   const csv = () => {
     const acc = (id?: string) => s.accounts.find((a) => a.id === id)?.name ?? "";
     const rows = [["Date", "Account", "Payee", "Envelope", "Note", "Amount", "Transfer to"]];
@@ -39,7 +42,7 @@ export function Settings({ ctx: { s, today }, onClose }: { ctx: Ctx; onClose: ()
       <Field label="Currency" hint="Changes the symbol only. Amounts are not converted."><select value={s.currency} onChange={(e) => edit((d) => { d.currency = e.target.value; })}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
       <fieldset><legend>Your data</legend>
         <div className="row">
-          <button type="button" onClick={() => void save(`headroom-backup-${today}.json`, JSON.stringify(toShards(s)))}>Export backup</button>
+          <button type="button" onClick={backup}>Export backup</button>
           <button type="button" onClick={() => void save(`headroom-transactions-${today}.csv`, csv())}>Export transactions</button>
           <button type="button" onClick={() => setYnab(true)}>Import from YNAB</button>
         </div>
@@ -48,10 +51,20 @@ export function Settings({ ctx: { s, today }, onClose }: { ctx: Ctx; onClose: ()
       {error && <p className="error" role="alert">{error}</p>}
       <fieldset><legend>History</legend><div className="row"><button type="button" onClick={undo}>Undo</button><button type="button" onClick={redo}>Redo</button></div></fieldset>
       <p className="muted keys"><kbd>N</kbd> add transaction <kbd>/</kbd> search <kbd>←</kbd> <kbd>→</kbd> change month <kbd>Ctrl Z</kbd> undo</p>
-      {sync !== "demo" && <footer>
-        {sure && <span className="error">Everything goes: accounts, envelopes and history.</span>}
-        <button type="button" className="ghost danger" onClick={() => { if (!sure) return setSure(true); replace(null); say("Budget erased", true); onClose(); }}>{sure ? "Erase everything" : "Erase this budget"}</button>
-      </footer>}
+      {sync !== "demo" && <fieldset><legend>Start over</legend>
+        {!sure ? <>
+          <p className="muted">Clears everything and takes you back to the first screen, as if the app were new.</p>
+          <div className="row"><button type="button" className="danger" onClick={() => setSure(true)}>Reset and start from scratch</button></div>
+        </> : <div className="warnbox" role="alert" ref={show}>
+          <b><Icon name="warn" /> Erase this whole budget?</b>
+          <span>Your accounts, paycheck, bills, side money, envelopes and transactions will all be deleted. You can undo it for a few seconds afterwards. After that, only a backup can bring it back.</span>
+          <div className="row">
+            <button type="button" onClick={backup}>Save a backup first</button>
+            <button type="button" className="danger" onClick={() => { replace(null); say("Budget reset", true); onClose(); }}>Yes, erase everything</button>
+            <button type="button" className="ghost" onClick={() => setSure(false)}>Keep my budget</button>
+          </div>
+        </div>}
+      </fieldset>}
     </Dialog>
   );
 }

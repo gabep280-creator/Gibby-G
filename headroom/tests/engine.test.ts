@@ -5,7 +5,7 @@ import { addMonths, dayInMonth, nextDate } from "../src/engine/dates";
 import { everydaySpend, findRecurring, forecast } from "../src/engine/forecast";
 import { evalAmount, toCents } from "../src/engine/money";
 import { parseQuick } from "../src/engine/parse";
-import { nextDue, payPlan, payWeeks, perCheck, sideIn } from "../src/engine/paycheck";
+import { nextDue, payPlan, payWeeks, perCheck, redate, sideIn } from "../src/engine/paycheck";
 import { ageOfMoney, flow, netWorth } from "../src/engine/reports";
 import { sampleBudget } from "../src/engine/sample";
 import { canon, fromShards, toShards } from "../src/engine/shards";
@@ -235,6 +235,13 @@ describe("paychecks", () => {
     expect(w.map((x) => sideIn(s, x).length)).toEqual([0, 1, 0]);
     expect(payWeeks(s.schedules[0], "2026-01-05", 1)).toEqual([{ from: "2026-01-05", to: "2026-01-11" }]);
   });
+  it("keeps a paid bill paid when its due day changes", () => {
+    const b = (day: number, next: string) => ({ ...bill("food", 100, next), day });
+    expect(redate(b(25, "2026-02-25"), "2026-01-20", 26)).toBe("2026-02-26"); // January is paid
+    expect(redate(b(25, "2026-01-25"), "2026-01-20", 26)).toBe("2026-01-26");
+    expect(redate(b(1, "2026-01-01"), "2025-12-28", 30)).toBe("2025-12-30"); // the 1st had simply passed
+    expect(redate(b(25, "2026-01-25"), "2026-01-20", 5)).toBe("2026-02-05");
+  });
   it("pays what is due first and saves ahead for a big bill", () => {
     const s = base();
     s.schedules = [pay(30000, "2026-01-02"), bill("fun", 20000, "2026-01-02"), bill("food", 100000, "2026-01-23")];
@@ -272,6 +279,7 @@ describe("text", () => {
     expect([toCents("1,234.50"), toCents("(12.00)"), toCents("-$5"), toCents("1.234,56"), toCents("abc"), toCents("0.29"), toCents("Ref 123"), toCents("USD 5"), toCents("-R$ 9")])
       .toEqual([123450, -1200, -500, 123456, null, 29, 12300, 500, -900]);
     expect([evalAmount("12.50+3*2"), evalAmount("(10-4)/3"), evalAmount("5+"), evalAmount("1/0")]).toEqual([1850, 200, null, null]);
+    expect([evalAmount("12,50+3"), evalAmount("1,234+5"), evalAmount("1,234.50+1")]).toEqual([1550, 123900, 123550]);
   });
   it("reads a quick entry", () => {
     const s = base();

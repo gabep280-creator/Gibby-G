@@ -1,7 +1,7 @@
 import { balances, needsCategory } from "./engine/budget";
 import { monthOf, nextDate, today } from "./engine/dates";
 import { normPayee } from "./engine/forecast";
-import { nextDue, payPlan, perCheck } from "./engine/paycheck";
+import { nextDue, payPlan, perCheck, redate } from "./engine/paycheck";
 import type { Changes } from "./engine/targets";
 import { CARD_GROUP, RTA, uid, type Account, type AccountType, type Cents, type Schedule, type State, type Tx } from "./engine/types";
 import { addCard } from "./engine/ynab";
@@ -111,6 +111,12 @@ const billAccount = (s: State) => {
   const open = s.accounts.filter((a) => !a.closed && a.type !== "tracking");
   return (open.find((a) => a.type === "checking") ?? open.find((a) => a.type !== "credit") ?? open[0])?.id;
 };
+/** Bills and pay outlive the account they were set up on: they move to one that is still open. */
+export const rehome = (s: State) => {
+  const to = billAccount(s);
+  if (!to) return;
+  for (const x of s.schedules) if (!x.toAccountId && !s.accounts.some((a) => a.id === x.accountId && !a.closed)) x.accountId = to;
+};
 export const canSchedule = (s: State) => !!billAccount(s);
 
 export const setPay = (id: string | undefined, monthly: Cents, freq: "weekly" | "biweekly", next: string) =>
@@ -128,7 +134,7 @@ export const setBill = (id: string | undefined, catId: string, amount: Cents, da
     if (!amount) { s.schedules = s.schedules.filter((y) => y.id !== id); return; }
     if (x) {
       x.amount = -amount;
-      if (x.day !== day) { x.day = day; x.next = nextDue(today(), day); }
+      if (x.day !== day) { x.next = redate(x, today(), day); x.day = day; }
     } else s.schedules.push({
       id: uid(), payee: s.cats.find((c) => c.id === catId)!.name, next: nextDue(today(), day), freq: "monthly", day,
       accountId: billAccount(s)!, catId, amount: -amount,
@@ -172,6 +178,7 @@ export function addAccount(s: State, name: string, type: AccountType, balance: C
   const id = uid();
   s.accounts.push({ id, name, type });
   if (type === "credit") addCard(s, id, name);
+  rehome(s);
   if (balance) s.txs.push({ id: uid(), date, accountId: id, payee: "Opening balance", amount: balance, catId: null, cleared: 1, opening: true });
   return id;
 }
@@ -193,11 +200,12 @@ export const deleteAccount = (a: Account) =>
       delete t.toAccountId; delete t.toCleared;
     }
     s.txs = s.txs.filter((t) => t.accountId !== a.id);
-    s.schedules = s.schedules.filter((x) => x.accountId !== a.id && x.toAccountId !== a.id);
+    s.schedules = s.schedules.filter((x) => !x.toAccountId || (x.accountId !== a.id && x.toAccountId !== a.id));
     const c = s.cats.find((c) => c.cardId === a.id);
     if (c) { for (const m of Object.values(s.assigned)) delete m[c.id]; s.cats = s.cats.filter((x) => x !== c); }
     if (!s.cats.some((x) => x.groupId === CARD_GROUP)) s.groups = s.groups.filter((g) => g.id !== CARD_GROUP);
     s.accounts = s.accounts.filter((x) => x.id !== a.id);
+    rehome(s);
   }, `${a.name} deleted`);
 
 /** Locks everything cleared, adding an adjustment when the bank disagrees. */

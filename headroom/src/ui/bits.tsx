@@ -56,18 +56,20 @@ export function Amount({ value, onChange, ...rest }: {
 } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange">) {
   const [text, setText] = useState(value ? plain(value) : "");
   const last = useRef(value);
+  const [bad, setBad] = useState(false);
   useEffect(() => {
-    if (value !== last.current) { last.current = value; setText(value ? plain(value) : ""); }
+    if (value !== last.current) { last.current = value; setBad(false); setText(value ? plain(value) : ""); }
   }, [value]);
   return (
-    <input {...rest} type="text" inputMode="decimal" placeholder={rest.placeholder ?? "0.00"} autoComplete="off" value={text}
+    <input {...rest} type="text" inputMode="decimal" placeholder={rest.placeholder ?? "0.00"} autoComplete="off" value={text} aria-invalid={bad || undefined}
       onChange={(e) => {
         setText(e.target.value);
         const v = e.target.value.trim() ? evalAmount(e.target.value) : 0;
         last.current = v;
+        if (v !== null) setBad(false);
         onChange(v);
       }}
-      onBlur={() => { if (last.current !== null) setText(last.current ? plain(last.current) : ""); }} />
+      onBlur={() => { if (last.current === null) setBad(true); else setText(last.current ? plain(last.current) : ""); }} />
   );
 }
 

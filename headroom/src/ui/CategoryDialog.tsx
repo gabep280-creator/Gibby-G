@@ -34,7 +34,9 @@ export function CategoryDialog({ ctx: { s, go }, id, v, onClose, onMove }: { ctx
       : kind === "by" ? { kind, amount, ...(due ? { due } : {}), ...(due && every ? { every } : {}) } : { kind, amount };
     edit((d) => {
       const x = d.cats.find((x) => x.id === id)!;
+      const old = x.name;
       x.name = name.trim() || x.name;
+      for (const y of d.schedules) if (y.catId === id && y.payee === old) y.payee = x.name;
       if (target) x.target = target; else delete x.target;
       if (x.groupId !== group) { x.groupId = group; d.cats = [...d.cats.filter((y) => y.id !== id), x]; }
     }, `${name.trim() || c.name} saved`);

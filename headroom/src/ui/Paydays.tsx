@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { addBill, addSide, assignMany, canSchedule, enterDue, fixEnvelopes, getPaid, deleteSchedule, setBill, setPay, setSide, skipDue } from "../actions";
 import { computeBudget } from "../engine/budget";
 import { addDays, daysBetween, fmtDay, fmtDayLong, isDate, monthOf } from "../engine/dates";
 import { money, money0 } from "../engine/money";
-import { isBill, payPlan, paySchedule, payWeeks, perCheck, perMonth, sideIn, type Check, type Week } from "../engine/paycheck";
+import { billName, isBill, payPlan, paySchedule, payWeeks, perCheck, perMonth, sideIn, type Check, type Week } from "../engine/paycheck";
 import type { Category, Cents, Schedule } from "../engine/types";
 import type { Ctx } from "./App";
 import { Amount, Field, Icon, Seg } from "./bits";
@@ -20,6 +20,7 @@ export function Paydays({ ctx }: { ctx: Ctx }) {
   const rta = useMemo(() => computeBudget(s, monthOf(today)).months[monthOf(today)].rta, [s, today]);
   const pay = paySchedule(s);
   const bills = s.schedules.filter((x) => isBill(s, x));
+  const strays = s.schedules.filter((x) => x.amount < 0 && !x.toAccountId && !isBill(s, x));
   const billsMonthly = -bills.reduce((x, b) => x + perMonth(b), 0);
   const income = pay ? pay.monthly ?? perMonth(pay) : 0;
   const shown = plan?.checks.slice(0, count) ?? [];
@@ -53,7 +54,7 @@ export function Paydays({ ctx }: { ctx: Ctx }) {
       {tab === "checks" && shorts.length > 0 && (
         <section className="warnbox" role="status">
           <b><Icon name="warn" /> Your paychecks don’t cover everything by {fmtDay(until)}</b>
-          {shorts.slice(0, 6).map((x) => <span key={x.bill.id + x.due}>{x.bill.payee}, due {fmtDay(x.due)}: {money(x.amount)} short</span>)}
+          {shorts.slice(0, 6).map((x) => <span key={x.bill.id + x.due}>{billName(s, x.bill)}, due {fmtDay(x.due)}: {money(x.amount)} short</span>)}
           {shorts.length > 6 && <span>And {shorts.length - 6} more</span>}
           {rta > 0 && <button type="button" onClick={cover}>Use {money(Math.min(rta, short))} you already have</button>}
           {billsMonthly > income && <span>Your bills come to {money0(billsMonthly)} a month, more than the {money0(income)} you bring in.</span>}
@@ -71,7 +72,7 @@ export function Paydays({ ctx }: { ctx: Ctx }) {
         <section>
           <header className="sub"><h2>Already set aside</h2><span className="num">{money(held.reduce((x, i) => x + i.amount, 0))}</span></header>
           {held.map((i) => (
-            <div className="line" key={i.bill.id + i.due}><span className="what"><b>{i.bill.payee}</b><small>due {fmtDay(i.due)}{i.done ? ", fully covered" : `, ${money(-i.bill.amount - i.amount)} to go`}</small></span><span className="num">{money(i.amount)}</span></div>
+            <div className="line" key={i.bill.id + i.due}><span className="what"><b>{billName(s, i.bill)}</b><small>due {fmtDay(i.due)}{i.done ? ", fully covered" : `, ${money(-i.bill.amount - i.amount)} to go`}</small></span><span className="num">{money(i.amount)}</span></div>
           ))}
         </section>
       )}
@@ -79,7 +80,7 @@ export function Paydays({ ctx }: { ctx: Ctx }) {
       {tab === "checks" && plan && bills.length > 0 && (
         <section>
           <h2 style={{ marginBottom: 12 }}>Your next paychecks</h2>
-          <div className="checks">{shown.map((c, i) => <PayCard key={c.date} c={c} side={sideIn(s, { from: c.date, to: plan.checks[i + 1] ? addDays(plan.checks[i + 1].date, -1) : c.date })} next={i === 0} soon={daysBetween(today, c.date) <= 3} />)}</div>
+          <div className="checks">{shown.map((c, i) => <PayCard key={c.date} s={s} c={c} side={sideIn(s, { from: c.date, to: plan.checks[i + 1] ? addDays(plan.checks[i + 1].date, -1) : c.date })} next={i === 0} soon={daysBetween(today, c.date) <= 3} />)}</div>
           {plan.checks.length > count && <button type="button" style={{ marginTop: 14 }} onClick={() => setCount(count + 8)}>Show more paychecks</button>}
         </section>
       )}
@@ -89,10 +90,17 @@ export function Paydays({ ctx }: { ctx: Ctx }) {
       {tab === "setup" && <section>
         <header className="sub"><h2>Bills</h2><span className="num">{money(billsMonthly)} a month</span></header>
         <div className="bill head"><span>Envelope</span><span>Cost</span><span>Due day</span><span /></div>
-        {s.groups.map((g) => s.cats.filter((c) => c.groupId === g.id && !c.hidden && !c.cardId && !c.side).map((c) => {
+        {s.groups.map((g) => s.cats.filter((c) => c.groupId === g.id).map((c) => {
           const list = bills.filter((x) => x.catId === c.id);
-          return list.length ? list.map((x) => <BillRow key={x.id + x.amount + x.day} c={c} bill={x} ctx={ctx} />) : <BillRow key={c.id} c={c} ctx={ctx} />;
+          // A hidden envelope that still has a bill stays here, or its cost could not be changed.
+          if (!list.length && (c.hidden || c.cardId || c.side)) return null;
+          // The first row keeps its key when a bill appears or goes, so typing is not interrupted.
+          return (list.length ? list : [undefined]).map((x, i) => <BillRow key={i ? x!.id : c.id} c={c} bill={x} ctx={ctx} />);
         }))}
+        {strays.length > 0 && <div className="notice" style={{ marginTop: 14 }}>
+          <p><b>Not in the plan yet.</b> These scheduled payments have no envelope, so no paycheck sets money aside for them.</p>
+          {strays.map((x) => <div className="line" key={x.id}><span>{x.payee || "No payee"} <small>{fmtDay(x.next)}</small></span><span className="num">{money(-x.amount)}</span><button type="button" onClick={() => ctx.open({ schedule: x })}>Choose envelope</button></div>)}
+        </div>}
         <NewBill />
         {plan && bills.length > 0 && <button type="button" className="primary" style={{ marginTop: 18, display: "flex" }} onClick={() => { setTab("checks"); scrollTo(0, 0); }}>See my paychecks</button>}
       </section>}
@@ -120,7 +128,7 @@ function PayForm({ pay, today }: { pay?: Schedule; today: string }) {
   );
 }
 
-function PayCard({ c, side, next, soon }: { c: Check; side: Schedule[]; next: boolean; soon: boolean }) {
+function PayCard({ s, c, side, next, soon }: { s: Ctx["s"]; c: Check; side: Schedule[]; next: boolean; soon: boolean }) {
   const extra = side.reduce((x, y) => x + y.amount, 0);
   return (
     <article className={"paycheck" + (next ? " next" : "")}>
@@ -128,7 +136,7 @@ function PayCard({ c, side, next, soon }: { c: Check; side: Schedule[]; next: bo
       <i className="split-bar"><i style={{ width: (c.total / c.amount) * 100 + "%" }} /></i>
       {c.items.map((i) => (
         <div className="take" key={i.bill.id + i.due}>
-          <span>{i.bill.payee}<small>due {fmtDay(i.due)}{i.done ? ", fully covered" : ""}</small></span><span className="num">{money(i.amount)}</span>
+          <span>{billName(s, i.bill)}<small>due {fmtDay(i.due)}{i.done ? ", fully covered" : ""}</small></span><span className="num">{money(i.amount)}</span>
         </div>
       ))}
       {!c.items.length && <p className="muted">Nothing to set aside.</p>}
@@ -169,7 +177,7 @@ function SideMoney({ ctx: { s, today }, pay }: { ctx: Ctx; pay: Schedule }) {
       <header className="sub"><h2>Side money</h2><span className="num">{money(have)} in the bin</span></header>
       <p className="muted" style={{ margin: "10px 0 4px" }}>For extra income that changes week to week. It’s kept apart from your paycheck, and only goes toward a bill if you move it there.</p>
       {list.map((x) => (
-        <div className="line side-line" key={x.id + x.amount}>
+        <div className="line side-line" key={x.id}>
           <span className="what"><b>{x.payee}</b><small>{weekOf(x.next)}</small></span>
           <SideAmount x={x} />
           <button type="button" onClick={() => enterDue([x.id])}>Got it</button>
@@ -191,6 +199,7 @@ function SideMoney({ ctx: { s, today }, pay }: { ctx: Ctx; pay: Schedule }) {
 
 function SideAmount({ x }: { x: Schedule }) {
   const [n, setN] = useState<Cents | null>(x.amount);
+  useEffect(() => setN(x.amount), [x.amount]);
   return <Amount className="num" aria-label={`Amount from ${x.payee}`} value={n} onChange={setN}
     onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
     onBlurCapture={() => { if (n && n > 0) { if (n !== x.amount) setSide(x.id, n); } else setN(x.amount); }} />;
@@ -199,6 +208,12 @@ function SideAmount({ x }: { x: Schedule }) {
 function BillRow({ c, bill, ctx }: { c: Category; bill?: Schedule; ctx: Ctx }) {
   const [amount, setAmount] = useState<Cents | null>(bill ? -bill.amount : 0);
   const [day, setDay] = useState(bill?.day ?? 0);
+  // Follow changes made elsewhere, such as Undo.
+  const [was, setWas] = useState(bill);
+  if (was?.id !== bill?.id || was?.amount !== bill?.amount || was?.day !== bill?.day) {
+    setWas(bill); setAmount(bill ? -bill.amount : 0); setDay(bill?.day ?? 0);
+  }
+  const name = bill ? billName(ctx.s, bill) : c.name;
   const monthly = !bill || bill.freq === "monthly";
   const save = (a: Cents | null, d: number) => {
     if (a === null || a < 0 || (a && !d)) return;
@@ -208,12 +223,13 @@ function BillRow({ c, bill, ctx }: { c: Category; bill?: Schedule; ctx: Ctx }) {
   return (
     <div className="bill">
       <span className="what"><b>{c.name}</b>
-        {bill ? <small>{bill.payee !== c.name ? bill.payee + ", " : ""}{bill.next < ctx.today ? "was due" : "next"} {fmtDay(bill.next)}{FREQ[bill.freq] && ", " + FREQ[bill.freq]} <button type="button" className="link" aria-label={`Edit ${bill.payee}`} onClick={() => ctx.open({ schedule: bill })}>Edit</button></small>
-          : amount ? <small className="up">Pick a due day</small> : null}
+        {bill ? <small>{name !== c.name ? name + ", " : ""}{bill.next < ctx.today ? "was due" : "next"} {fmtDay(bill.next)}{FREQ[bill.freq] && ", " + FREQ[bill.freq]} <button type="button" className="link" aria-label={`Edit ${name}`} onClick={() => ctx.open({ schedule: bill })}>Edit</button></small>
+          : amount && amount > 0 ? <small className="up">Pick a due day</small> : null}
+        {(amount === null || amount < 0) && <small className="up">Not a cost, so not saved</small>}
       </span>
-      <Amount className="num" aria-label={`Cost of ${bill?.payee ?? c.name}`} value={amount} onChange={setAmount}
+      <Amount className="num" aria-label={`Cost of ${name}`} value={amount} onChange={setAmount}
         onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} onBlurCapture={() => save(amount, day)} />
-      {monthly ? <select aria-label={`Due day of ${bill?.payee ?? c.name}`} value={day} onChange={(e) => { const d = Number(e.target.value); setDay(d); save(amount, d); }}>
+      {monthly ? <select aria-label={`Due day of ${name}`} value={day} onChange={(e) => { const d = Number(e.target.value); setDay(d); save(amount, d); }}>
         <option value={0} disabled>Day</option>{DAYS.map((d) => <option key={d} value={d}>{ordinal(d)}</option>)}
       </select> : <span className="num">{fmtDay(bill.next)}</span>}
       <span className="row">{close && <>
