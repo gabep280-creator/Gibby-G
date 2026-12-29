@@ -25,9 +25,9 @@ V['t1']=dict(SH,mlev=-24,out=D+'TaxPros_SoldAHomeThisYear',base='face',F=1.0,spe
  show("wm",t,15.75,17.56,"pop");shake(t,15.78,10);flash(t,15.75,.35);drift(t,17.55,22.3,["⭐","🤝","✨"]);show("h4",t,17.56,22.4);wig("h4",t,5,10);show("stat",t,18.2,22.4);count("num",t,18.48,18000,"","+")''',
  sfx=[('riser',1.0),('boom',1.0),('pop',3.91),('whoosh',4.8),('buzzer',6.72),('whoosh',7.08),('pop',9.83),('chaching',12.5),('whoosh',12.78),('sparkle',14.46),('boom',15.75),('whoosh',17.6),('sparkle',21.27)])
 # ---- 2. SKIT ---- the price chart does the arguing
-V['t2']=dict(SH,mlev=-24,out=D+'TravelAdvisors_WaitForThePriceToDrop_Skit',base='skit',SW=14.833,F=21.05,speech=26.2,fix={40:'Travel',41:'advisors.'},zones=[[0,1478],[21.3,1050]],hide=[[0,14.86]],end=('Waiting for a deal?<br>Give them one.',TRUST),
- zoom=[(0,3.8,1,1.04),(3.8,7.2,1.07,1.1),(7.2,9.2,1.02,1.05),(9.2,14.833,1.08,1.13),(16.1,21.4,1.12,1.16)],proj=(0,14.8),
- music=[('sneak',0,14.833,105.2,dict(hit=0,prog=['Dm','Dm','Gm','A7'],band={5:(71,84,46,55)})),('funk',14.833,26.2,105.57,dict(end=1,crash=80,prog=['Dm7','G7','Dm7','C7'],band={1:(7,78,54,35)}))],
+V['t2']=dict(SH,mlev=-24,out=D+'TravelAdvisors_WaitForThePriceToDrop_Skit',base='skit',SW=13.333,F=18.78,speech=23.93,fix={40:'Travel',41:'advisors.'},zones=[[0,1478],[19.0,1050]],hide=[[0,13.36]],end=('Waiting for a deal?<br>Give them one.',TRUST),
+ zoom=[(0,3.2,1,1.04),(3.2,5.7,1.07,1.1),(5.7,7.7,1.02,1.05),(7.7,13.333,1.08,1.13),(14.4,19.1,1.12,1.16)],proj=(0,13.3),
+ music=[('sneak',0,13.333,108,dict(hit=0,prog=['Dm','Dm','Gm','A7'],band={5:(71,84,46,55)})),('funk',13.333,23.93,113.24,dict(end=1,crash=80,prog=['Dm7','G7','Dm7','C7'],band={1:(7,78,54,35)}))],
  css=FR['f2']['css']+'''#sub{text-wrap:balance}#ph{left:44px;top:275px;background:#fff;color:#1d2330;border-radius:34px;padding:22px 30px;font-size:42px;font-weight:800;line-height:1.2;width:560px;box-sizing:border-box;box-shadow:0 14px 36px rgba(0,0,0,.4)}#ph small{display:block;font-size:26px;letter-spacing:3px;color:#8a93a3;margin-bottom:6px}
 #ch{left:650px;top:275px;width:386px;height:290px;background:#fff;border-radius:26px;box-shadow:0 14px 36px rgba(0,0,0,.45);color:#111}#ch small{position:absolute;left:24px;top:18px;font-size:25px;font-weight:900;letter-spacing:2px}#ch svg{position:absolute;left:0;top:0}
 #fri{left:790px;top:275px;width:246px;height:250px;background:#fff;border-radius:26px;overflow:hidden;text-align:center;color:#111;box-shadow:0 14px 36px rgba(0,0,0,.45)}#fri i{display:block;font-style:normal;background:#2b2b2b;color:#fff;font-size:34px;font-weight:900;padding:12px 0}#fri b{font-size:96px;font-weight:900;line-height:1.25;display:block}#fri small{font-size:28px;font-weight:900;color:#444}
@@ -37,16 +37,16 @@ V['t2']=dict(SH,mlev=-24,out=D+'TravelAdvisors_WaitForThePriceToDrop_Skit',base=
 <div id="fri" class="abs"><i>BOOK BY</i><b>FRI</b><small>THIS WEEK</small></div>{strip('c1','hotel')}<div id="sub"></div>
 <div id="lt" class="abs hook" style="text-align:left;width:800px;left:140px;top:1288px;padding:16px 28px"><div class="k">✈️ TRAVEL ADVISORS</div><div class="h" style="font-size:44px;white-space:nowrap"><i>⏳ Clients waiting for a deal</i></div></div>
 <div id="qt" class="abs"><small>📄 TRAVEL QUOTE</small><b id="qs">Waiting…</b></div>{WM}{hero('h4','🎁','<span>35</span> incentives,','one membership')}{STAT35}<div id="lbT"></div><div id="lbB"></div>''',
- pre='''const SUBS=[[.1,2.3,"You want to wait and see if the price drops?"],[3.1,4.38,"I get it."],[4.42,6.95,"But it might also go up."],[7.28,9.2,"So I'll tell you what, here's what I can do."],[9.32,10.58,"Book by Friday"],[10.6,14.8,"and you'll get a $500 hotel savings card."]];''',
- js='''const s=SUBS.find(x=>t>=x[0]&&t<x[1]);$("sub").textContent=s?s[2]:"";const o=P(t,14.833,.3);$("lbT").style.transform=`translateY(${-o*100}%)`;$("lbB").style.transform=`translateY(${o*100}%)`;
- show("ph",t,2.3,6.9,"left");show("ch",t,3.55,7.15,"pop",3);$("cp").style.strokeDasharray="100 100";$("cp").style.strokeDashoffset=100-(t<4.95?58*oc(P(t,3.65,1.1)):58+42*oc(P(t,4.99,.45)));shake(t,5.05,12);
- show("fri",t,10.42,14.75,"pop",5);shake(t,10.44,8);show("c1",t,11.2,14.8,"pop",-2);count("c1a",t,11.3,500);
- flash(t,14.833,.85);shake(t,14.833,22);confetti(t,14.833,120,1500,45,1.1);confetti(t,14.833,960,1500,45,1.1);show("lt",t,15.1,21.05);
- const bk=t>=20.9;show("qt",t,16.12,21.05,"right");$("qs").innerHTML=bk?'<span style="color:#1FB35B">Reason to book ✓</span>':"Waiting"+".".repeat(1+Math.floor(t*2.5)%3);$("qs").style.fontSize=bk?"44px":"50px";
- if(t>16.5&&t<20.9)for(let i=0;i<3;i++){const u=(t*.55+i/3)%1;emo(FXC,"💤",960+Math.sin(u*6+i)*20,300-u*170,50+u*46,0,Math.min(1,P(t,16.5,.3))*Math.sin(Math.PI*u))}
- if(t>19.65&&t<21.1)emo(FXC,"🎁",870,640,165*ob(P(t,19.65,.35)),Math.sin(t*7)*.14,1-P(t,21.0,.1));
- drift(t,21.1,26.2,["✈️","🌴","🧳"]);show("wm",t,21.05,22.75,"pop");shake(t,21.1,10);show("h4",t,22.75,26.3);wig("h4",t,8,16);show("stat",t,22.95,26.3);count("num",t,23.1,35,"")''',
- sfx=[('pop',2.3),('pop',3.55),('slideup',4.98),('stamp',10.42),('pop',11.2),('chaching',12.34),('ding',14.46),('riser',14.833),('boom',14.833),('camera',16.1),('pop',19.65),('ding',20.9),('boom',21.08),('whoosh',22.82),('sparkle',25.17)])
+ pre='''const SUBS=[[.1,2.1,"You want to wait and see if the price drops?"],[2.66,3.46,"I get it."],[3.48,5.62,"But it might also go up."],[5.7,7.7,"So I'll tell you what, here's what I can do."],[7.76,9.08,"Book by Friday"],[9.1,13.3,"and you'll get a $500 hotel savings card."]];''',
+ js='''const s=SUBS.find(x=>t>=x[0]&&t<x[1]);$("sub").textContent=s?s[2]:"";const o=P(t,13.333,.3);$("lbT").style.transform=`translateY(${-o*100}%)`;$("lbB").style.transform=`translateY(${o*100}%)`;
+ show("ph",t,2.3,6.7,"left");show("ch",t,3.16,6.9,"pop",3);$("cp").style.strokeDasharray="100 100";$("cp").style.strokeDashoffset=100-(t<5.4?58*oc(P(t,3.3,1.3)):58+42*oc(P(t,5.4,.35)));shake(t,5.46,12);
+ show("fri",t,8.92,13.25,"pop",5);shake(t,8.94,8);show("c1",t,9.7,13.3,"pop",-2);count("c1a",t,9.8,500);
+ flash(t,13.333,.85);shake(t,13.333,22);confetti(t,13.333,120,1500,45,1.1);confetti(t,13.333,960,1500,45,1.1);show("lt",t,13.6,18.78);
+ const bk=t>=18.6;show("qt",t,14.42,18.78,"right");$("qs").innerHTML=bk?'<span style="color:#1FB35B">Reason to book ✓</span>':"Waiting"+".".repeat(1+Math.floor(t*2.5)%3);$("qs").style.fontSize=bk?"44px":"50px";
+ if(t>14.8&&t<18.6)for(let i=0;i<3;i++){const u=(t*.55+i/3)%1;emo(FXC,"💤",960+Math.sin(u*6+i)*20,300-u*170,50+u*46,0,Math.min(1,P(t,14.8,.3))*Math.sin(Math.PI*u))}
+ if(t>17.66&&t<18.83)emo(FXC,"🎁",870,640,165*ob(P(t,17.66,.35)),Math.sin(t*7)*.14,1-P(t,18.73,.1));
+ drift(t,18.83,23.93,["✈️","🌴","🧳"]);show("wm",t,18.78,20.48,"pop");shake(t,18.83,10);show("h4",t,20.48,24.03);wig("h4",t,8,16);show("stat",t,20.68,24.03);count("num",t,20.83,35,"")''',
+ sfx=[('pop',2.3),('pop',3.16),('slideup',5.42),('stamp',8.92),('pop',9.7),('chaching',10.84),('ding',12.97),('riser',13.333),('boom',13.333),('camera',14.4),('pop',17.68),('ding',18.64),('boom',18.81),('whoosh',20.5),('sparkle',22.92)])
 # ---- 3. SAY THIS, NOT THAT (social post) ----
 MN=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC']
 V['t3']=dict(SH,out=D+'InsuranceAgents_CommentYourRenewalMonth_SayThisNotThat',base='pip',speech=20.15,fix={0:'Insurance'},zones=[[0,1042]],hide=[[3.36,6.3],[7.86,15.05]],typing=[(3.42,5.6),(7.95,14.7)],end=('Know their month.<br>Call right on time.',TRUST),
