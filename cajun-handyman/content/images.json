@@ -1,12 +1,12 @@
 {
   "maintenance": {
-    "file": "handyman-outlet-repair",
+    "file": "tool-bag",
     "widths": [
       480,
-      800
+      620
     ],
-    "ratio": 0.6666666666666666,
-    "alt": "Handyman kneeling to replace a wall outlet in a home"
+    "ratio": 0.6451612903225806,
+    "alt": "Open tool bag and tool belt on a job in a home"
   },
   "electrical": {
     "file": "handyman-outlet-repair",
@@ -36,22 +36,24 @@
     "alt": "Technician checking refrigerant pressure on an outdoor AC unit"
   },
   "turnover": {
-    "file": "paint-touch-up",
+    "file": "living-room-mini-split",
     "widths": [
       480,
-      612
+      800,
+      960
     ],
     "ratio": 0.6666666666666666,
-    "alt": "Painter touching up white trim around a door latch"
+    "alt": "Living room with wood floors and a wall-mounted mini-split"
   },
   "interior": {
-    "file": "paint-touch-up",
+    "file": "painted-living-room",
     "widths": [
       480,
-      612
+      800,
+      960
     ],
-    "ratio": 0.6666666666666666,
-    "alt": "Painter touching up white trim around a door latch"
+    "ratio": 0.5625,
+    "alt": "Painted living room with white shelving and a fireplace"
   },
   "exterior": {
     "file": "house-exterior",
@@ -86,5 +88,73 @@
   "logo": {
     "w": 800,
     "h": 119
+  },
+  "hero": {
+    "file": "handyman-outlet-repair",
+    "widths": [
+      480,
+      800
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Handyman kneeling to replace a wall outlet in a home"
+  },
+  "punchlist": {
+    "file": "paint-touch-up",
+    "widths": [
+      480,
+      612
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Painter touching up white trim around a door latch"
+  },
+  "improvements": {
+    "file": "farmhouse-kitchen",
+    "widths": [
+      480,
+      800,
+      960
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Bright white kitchen with a farmhouse sink and modern faucet"
+  },
+  "faucet": {
+    "file": "farmhouse-kitchen",
+    "widths": [
+      480,
+      800,
+      960
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Bright white kitchen with a farmhouse sink and modern faucet"
+  },
+  "drywall": {
+    "file": "clean-white-walls",
+    "widths": [
+      480,
+      800,
+      960
+    ],
+    "ratio": 0.6677083333333333,
+    "alt": "Clean white walls and trim in a bright apartment"
+  },
+  "minisplit": {
+    "file": "living-room-mini-split",
+    "widths": [
+      480,
+      800,
+      960
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Living room with wood floors and a wall-mounted mini-split"
+  },
+  "flooring": {
+    "file": "living-room-mini-split",
+    "widths": [
+      480,
+      800,
+      960
+    ],
+    "ratio": 0.6666666666666666,
+    "alt": "Living room with wood floors and a wall-mounted mini-split"
   }
 }

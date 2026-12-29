@@ -74,7 +74,7 @@ const reviewsHtml = (filter = () => true) => {
   if (!list.length) return '';
   return `<section class="band"><div class="wrap"><h2>What customers say</h2><div class="reviews">${list.map((r) => `<figure><blockquote>${esc(r.quote)}</blockquote><figcaption>${esc(r.name)}${r.city ? `, ${esc(r.city)}` : ''}</figcaption></figure>`).join('')}</div>${biz.googleProfileUrl ? `<p><a href="${esc(biz.googleProfileUrl)}">Read our reviews on Google</a></p>` : ''}</div></section>`;
 };
-const directory = () => `<div class="directory">${hubs.map((h) => `<div class="trade"><h3><a href="${sPath(h)}">${esc(h.name)}</a></h3><p>${esc(h.lead)}</p>${kids(h.slug).length ? linkList(kids(h.slug).map((k) => [k.nav, sPath(k)])) : ''}</div>`).join('')}</div>`;
+const directory = () => `<div class="directory">${hubs.map((h) => `<div class="trade photo-card">${img(h.image, { cls: 'photo', sizes: '(min-width:1120px) 370px, (min-width:560px) 45vw, 100vw' })}<h3><a href="${sPath(h)}">${esc(h.name)}</a></h3><p>${esc(h.lead)}</p>${kids(h.slug).length ? linkList(kids(h.slug).map((k) => [k.nav, sPath(k)])) : ''}</div>`).join('')}</div>`;
 const zipForm = () => `<form class="zip" data-zip><label for="zip">Check your zip code</label><div><input id="zip" name="zip" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" maxlength="5" required placeholder="70501"><button class="btn">Check</button></div><p role="status" aria-live="polite"></p></form>`;
 
 /* ---------- service area map, drawn from real coordinates ---------- */
@@ -146,9 +146,13 @@ page({
   path: '/', title: T('Handyman in Lafayette, LA'),
   desc: `Handyman in Lafayette, LA for repairs, painting, rental turnovers and licensed HVAC. One local, insured team. Free estimates: ${biz.phone}.`,
   ld: [{ '@type': 'WebSite', '@id': `${biz.url}/#website`, url: `${biz.url}/`, name: biz.name, publisher: { '@id': bizId } }, faqLd(homeFaqs)],
-  body: `<section class="hero"><div class="wrap"><div class="herotext"><h1>Handyman in Lafayette, LA</h1><p class="lead">One local team for repairs, painting, rental make-readies and licensed HVAC. Give us the whole list and stop juggling contractors.</p><div class="btns">${quoteBtn('')}${callBtn('btn btn-line')}</div><p class="facts">Licensed and insured. State HVAC License ${biz.hvacLicense}. Most jobs scheduled within 24 to 48 hours.</p></div>
+  body: `<section class="hero">${img('hero', { cls: 'bg', eager: true })}<div class="wrap"><div class="herotext"><h1>Handyman in Lafayette, LA</h1><p class="lead">One local team for repairs, painting, rental make-readies and licensed HVAC. Give us the whole list and stop juggling contractors.</p><div class="btns">${quoteBtn('')}${callBtn('btn btn-line')}</div><p class="facts">Licensed and insured. State HVAC License ${biz.hvacLicense}. Most jobs scheduled within 24 to 48 hours.</p></div>
 <form class="ticket" action="/book" method="get"><h2>Start your punch list</h2><p>Check what needs doing. We will quote it all together.</p>${quick.map((s) => `<label><input type="checkbox" name="item" value="${s}"><span>${esc(svc[s].nav)}</span></label>`).join('')}<button class="btn btn-red">Quote this list</button></form></div></section>
 <section class="band"><div class="wrap"><div class="head"><h2>What we fix, install and maintain</h2><p>Built for property managers, investors and builders, and just as useful to homeowners with a list on the fridge.</p></div>${directory()}</div></section>
+<section class="panels">${[
+    ['hvac', '/services/hvac', 'AC down? We are licensed for that.', `State HVAC License ${biz.hvacLicense}. Repair, maintenance and mini-splits, all in-house.`, 'See HVAC services'],
+    ['rental', '/property-managers', 'One contact for every rental', 'Turnovers, repairs and maintenance for property managers and investors.', 'For property managers'],
+  ].map(([k, href, h, t, l]) => `<a class="panel" href="${href}">${img(k, { cls: 'bg', sizes: '(min-width:800px) 50vw, 100vw' })}<div><h2>${esc(h)}</h2><p>${esc(t)}</p><span>${esc(l)}</span></div></a>`).join('')}</section>
 <section class="band tint"><div class="wrap split">${img('team', { cls: 'photo', sizes: '(min-width:900px) 45vw, 100vw' })}<div><h2>Engineers who like fixing houses</h2><p>${biz.name} was founded in Lafayette by a husband-and-wife team. Both are lifelong South Louisiana residents and LSU mechanical engineering graduates.</p><p>That training shows up in the work. We look for the reason something failed, fix that, and explain it in plain language.</p><p><a href="/about">Meet Mason and the company</a></p></div></div></section>
 <section class="band"><div class="wrap split wide"><div><h2>Serving Lafayette and Acadiana</h2><p>We are based in Lafayette and work across the parish and the towns around it.</p>${linkList(cities.map((c) => [`Handyman in ${c.name}`, cPath(c)]))}${zipForm()}</div>${areaMap()}</div></section>
 ${reviewsHtml()}${faqHtml(homeFaqs)}${cta('Ready to clear the list?', 'Tell us what needs doing and we will send a clear, free estimate.')}`,
@@ -188,7 +192,8 @@ page({
   desc: 'Cajun Handyman Solutions serves Lafayette, Youngsville, Broussard, Carencro, Scott, New Iberia and towns across Acadiana. Check your zip code.',
   body: `<section class="pagehead"><div class="wrap"><h1>Handyman service areas across Acadiana</h1><p class="lead">Based in Lafayette, working in ${towns.length} towns across the region.</p></div></section><section class="band"><div class="wrap split wide"><div>${zipForm()}<h2>Primary areas</h2>${townItems(tier(1))}<h2>Secondary areas</h2>${townItems(tier(2))}<h2>Extended areas</h2>${townItems(tier(3))}</div>${areaMap()}</div></section>${cta('Not sure we cover you?', 'Call or send your address and we will tell you.')}`,
 });
-for (const c of cities) {
+const cityPhotos = ['rental', 'hero', 'improvements', 'punchlist', 'maintenance', 'interior', 'minisplit', 'drywall', 'plumbing'];
+for (const [i, c] of cities.entries()) {
   const p = c.page;
   const h1 = `Handyman in ${c.name}, LA`;
   const faqs = [p.faq, [`How soon can you get to ${c.name}?`, 'Most jobs can be scheduled within 24 to 48 hours, depending on availability and scope.'], [`Are estimates free in ${c.name}?`, 'Yes, for most projects. Send your list or call and we will give you a clear quote.']];
@@ -196,7 +201,7 @@ for (const c of cities) {
     path: cPath(c), title: T(h1), crumbs: [home, ['Service Areas', '/locations'], [c.name, cPath(c)]],
     desc: `Handyman in ${c.name}, LA for repairs, painting, rental turnovers and licensed HVAC. Local, insured team from Lafayette. Free estimates.`,
     ld: [{ '@type': 'Service', name: `Handyman service in ${c.name}, LA`, serviceType: 'Handyman', url: abs(cPath(c)), provider: { '@id': bizId }, areaServed: { '@type': 'City', name: c.name, containedInPlace: { '@type': 'AdministrativeArea', name: `${p.parish}, Louisiana` } } }, faqLd(faqs)],
-    body: `<section class="pagehead"><div class="wrap"><h1>${esc(h1)}</h1><p class="lead">${esc(p.lead)}</p><div class="btns">${quoteBtn('')}${callBtn('btn btn-line')}</div></div></section>
+    body: `<section class="pagehead"><div class="wrap split"><div><h1>${esc(h1)}</h1><p class="lead">${esc(p.lead)}</p><div class="btns">${quoteBtn('')}${callBtn('btn btn-line')}</div></div>${img(cityPhotos[i], { cls: 'photo', eager: true, sizes: '(min-width:900px) 45vw, 100vw' })}</div></section>
 <section class="band"><div class="wrap cols"><div class="prose">${p.sections.map(([h, t]) => `<h2>${esc(h)}</h2><p>${md(t)}</p>`).join('')}</div><aside class="sheet"><h2>Good to know</h2><dl><dt>Parish</dt><dd>${esc(p.parish)}</dd><dt>Zip code</dt><dd>${c.zips.join(', ')}</dd><dt>Hours</dt><dd>${biz.hoursText}</dd><dt>HVAC license</dt><dd>${biz.hvacLicense}</dd></dl></aside></div></section>
 <section class="band tint"><div class="wrap"><h2>Often useful in ${esc(c.name)}</h2><div class="directory">${p.picks.map((k) => `<div class="trade"><h3><a href="${sPath(svc[k])}">${esc(svc[k].name)}</a></h3><p>${esc(svc[k].lead)}</p></div>`).join('')}</div><p><a href="/services">See all services</a></p></div></section>
 ${reviewsHtml((r) => r.city === c.name)}${faqHtml(faqs, `Questions from ${c.name}`)}<section class="band"><div class="wrap"><h2>Nearby towns we serve</h2>${linkList([['Lafayette', '/'], ...p.near.map((n) => [cityBySlug[n].name, cPath(cityBySlug[n])]), ['All service areas', '/locations']])}</div></section>${cta(`Need a hand in ${c.name}?`, 'Send the list and get a free estimate.')}`,

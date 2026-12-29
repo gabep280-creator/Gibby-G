@@ -41,7 +41,7 @@ export const services = [
     faqs: [['Are you licensed for HVAC work in Louisiana?', 'Yes. We hold State HVAC License CL04785.'], ['Do you install mini-splits in older Lafayette homes?', 'Yes. Mini-splits are an efficient option for older homes that lack ductwork.'], ['Do you offer emergency HVAC service?', 'We prioritize urgent HVAC calls for our regular property management clients. Call us and we will tell you how soon we can be there.']],
   },
   {
-    slug: 'electrical-plumbing', nav: 'Electrical & Plumbing', name: 'Electrical & Plumbing Repairs', image: 'electrical',
+    slug: 'electrical-plumbing', nav: 'Electrical & Plumbing', name: 'Electrical & Plumbing Repairs', image: 'plumbing',
     desc: 'Light electrical and plumbing repairs in Lafayette, LA: leaks, faucets, toilets, outlets, ceiling fans and disposals. Free estimates from a local team.',
     lead: 'The dead outlet, the running toilet, the drip under the sink. We handle the small jobs that are hard to get a specialist out for.',
     sections: [
@@ -133,7 +133,7 @@ export const services = [
     faqs: [['Why is my AC running but not cooling?', 'A dirty filter, a frozen or dirty coil, low refrigerant or a failed outdoor component are all common causes. A diagnostic tells you which.'], ['Do you repair AC units in rental properties?', 'Yes. Rentals are a large part of our work, and we can coordinate access with your tenant.'], ['Are you licensed?', 'Yes. Louisiana State HVAC License CL04785.']],
   },
   {
-    slug: 'mini-split-installation', parent: 'hvac', nav: 'Mini-Split Installation', name: 'Mini-Split Installation', image: 'hvac',
+    slug: 'mini-split-installation', parent: 'hvac', nav: 'Mini-Split Installation', name: 'Mini-Split Installation', image: 'minisplit',
     desc: 'Mini-split installation in Lafayette, LA. Sizing, selection and licensed installation for additions, garages and older homes without ducts.',
     lead: 'Ductless cooling and heating for additions, garages and older homes. We size it, help you choose it and install it.',
     sections: [
@@ -205,7 +205,7 @@ export const services = [
     faqs: [['Can you install a fan where there is not one now?', 'Yes. We can run the wiring and install the bracing box needed to support it.'], ['Can you install a fan I bought?', 'Yes. Send us the model or a photo of the box with your request.'], ['Which direction should a fan spin in summer?', 'Counterclockwise on most fans, so you feel air moving down.']],
   },
   {
-    slug: 'light-fixture-installation', parent: 'electrical-plumbing', nav: 'Light Fixture Installation', name: 'Light Fixture Installation', image: 'electrical',
+    slug: 'light-fixture-installation', parent: 'electrical-plumbing', nav: 'Light Fixture Installation', name: 'Light Fixture Installation', image: 'faucet',
     desc: 'Light fixture installation in Lafayette, LA. LED fixtures, recessed lighting and exterior security lights for homes and rentals.',
     lead: 'LED fixtures, recessed lighting and exterior security lights, installed safely and hung straight.',
     sections: [
@@ -229,7 +229,7 @@ export const services = [
     faqs: [['Why did several outlets stop working at once?', 'Often a tripped GFCI or breaker. If resetting them does not help, a connection may have failed.'], ['Do you rewire whole houses?', 'No. We handle light electrical repairs. A full rewire may need a specialized master contractor.'], ['Can you update all the outlets in a rental?', 'Yes. We can do it as one visit or as part of a make-ready.']],
   },
   {
-    slug: 'flooring-installation', parent: 'improvements', nav: 'Flooring Installation', name: 'Flooring Installation', image: 'improvements', category: 'Flooring contractor',
+    slug: 'flooring-installation', parent: 'improvements', nav: 'Flooring Installation', name: 'Flooring Installation', image: 'flooring', category: 'Flooring contractor',
     desc: 'Flooring installation in Lafayette, LA. Vinyl plank, laminate and tile for homes and rentals, with help choosing materials. Free estimates.',
     lead: 'Vinyl plank, laminate and tile, installed for homes, rentals and flips.',
     sections: [
@@ -241,7 +241,7 @@ export const services = [
     faqs: [['What flooring do you recommend for rentals?', 'Luxury vinyl plank, for its durability, water resistance and looks.'], ['Can you help me pick materials?', 'Yes. We help source options that suit your budget and how the space is used.'], ['Can flooring be part of a turnover?', 'Yes, though it adds time beyond a standard 3 to 5 day turnover. We will give you a schedule with the quote.']],
   },
   {
-    slug: 'trim-baseboard-installation', parent: 'improvements', nav: 'Trim & Baseboards', name: 'Trim & Baseboard Installation', image: 'improvements',
+    slug: 'trim-baseboard-installation', parent: 'improvements', nav: 'Trim & Baseboards', name: 'Trim & Baseboard Installation', image: 'interior',
     desc: 'Trim, baseboard and crown molding installation in Lafayette, LA. Clean joints, caulked and ready for paint. Free estimates.',
     lead: 'Baseboards, crown molding and wainscoting with tight joints, caulked and ready for paint.',
     sections: [
@@ -253,7 +253,7 @@ export const services = [
     faqs: [['Can you match my existing baseboards?', 'Often, yes. Send a photo of the profile and we will look for a match.'], ['Do you replace only a damaged section?', 'Yes. A section can be replaced if a matching profile is available.'], ['Should trim go in before or after flooring?', 'Usually after, so it covers the edge of the new floor.']],
   },
   {
-    slug: 'door-carpentry-repair', parent: 'property-maintenance', nav: 'Door Repair & Carpentry', name: 'Door Repair & Carpentry', image: 'maintenance',
+    slug: 'door-carpentry-repair', parent: 'property-maintenance', nav: 'Door Repair & Carpentry', name: 'Door Repair & Carpentry', image: 'punchlist',
     desc: 'Door repair and carpentry in Lafayette, LA. Sticking doors, damaged trim, cabinet repairs and hardware replacement. Free estimates.',
     lead: 'Doors that stick, latches that miss, cabinets that sag and trim that has seen better days.',
     sections: [
