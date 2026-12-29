@@ -4,7 +4,7 @@
   "compatibility_date": "2026-12-01",
   "build": { "command": "node build.mjs" },
   "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "404-page" },
-  // No database_id: Cloudflare creates the database on the first deploy.
-  "d1_databases": [{ "binding": "DB", "database_name": "cajun-leads" }],
+  // The live lead database.
+  "d1_databases": [{ "binding": "DB", "database_name": "cajun-leads", "database_id": "30bf2144-10fe-456a-831b-dbcf00b9f98c" }],
   "vars": { "LEAD_TO": "Mason@CajunHandymanSolutions.com", "LEAD_FROM": "Website <quotes@cajunhandymansolutions.com>" }
 }
