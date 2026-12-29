@@ -33,6 +33,7 @@ he already said, match tone and level to the mic, and lay room tone underneath. 
 Example: `batches/2026_12_28_monday.py`. Needs `apt-get install fluidsynth fluid-soundfont-gm` and `pip install mido`.
 - `music.py` composes an original track (no licence or copyright-claim risk). `music=[(style,start,end,bpm,opts)]`: `pop` Standard, `sneak` then `funk` Skit, `play` + `tense` Say This Not That,
   `school` Do the Math, `hype` 3 Ways. Start sections on scene cuts and pick a bpm that fits a whole number of beats (`60*beats/seconds`). `stop` = silence until then, `end=1` = final chord on the end card.
+- **Gabe approved this music level (Dec 28 batch). Keep it as the default; do not raise or lower it unless he asks.**
 - Levels: music is -22 LUFS in pauses and ducks while he talks, which leaves his voice 15 to 20 dB on top. `mlev` moves it per video (-24 quieter, -20 louder). His voice must always win.
 - **Effects only in real pauses.** List the pauses first (voice energy 24 dB under speech, 90 ms or longer), put each effect in one, then move the visual to match. Whisper word times alone hide the short pauses.
 - `core.js`: `confetti` (draws behind cards so it never covers text), `shake`, `flash`, `drift` (faint floating emoji), `emo`, `wig`. `zoom=[(start,end,z0,z1)]` moves the camera; change zoom at take joins.
