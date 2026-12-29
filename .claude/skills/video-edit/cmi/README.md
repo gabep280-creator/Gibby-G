@@ -42,3 +42,4 @@ Example: `batches/2026_12_28_monday.py`. Needs `apt-get install fluidsynth fluid
 - After building, measure voice minus music while he talks: it must land at 15 to 20 dB. Busy arrangements (organ, whistle, clarinet leads) need `mlev=-24`.
 - Shaking a chalkboard scene shows a light edge: set `document.documentElement.style.background` while it is on. Never fly anything across his face.
 - Skits: trim dead air at the take joins to under half a second (he flagged a 0.6 s hole before "might" as an awkward silence and a cut-off). Check that a quiet word next to a join ("it") is still heard; lift it a few dB if it is not.
+- A trim can clip the first sound of a mid-video word (Wed 2 read back as "Ow, your thank you email"). `add_onset.py` puts the missing consonant back from Gabe's own footage. Always read the final transcript for this, not just the word count.
