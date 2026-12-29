@@ -44,6 +44,36 @@ const img = (key, { cls = '', eager = false, sizes = '100vw', alt } = {}) => {
   return `<img class="${cls}" src="/images/${m.file}-${top}.webp" srcset="${set}" sizes="${sizes}" width="${top}" height="${Math.round(top * m.ratio)}" alt="${esc(alt ?? m.alt)}" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 };
 
+/* ---------- in-depth guides: content/guides/*.md ----------
+   `## Heading`, paragraphs, `- list`, `| a | b` tables (first row is the header), and `?? Question` with the answer below. */
+const slugify = (h) => h.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const guide = (name) => {
+  const [body, ...qa] = fs.readFileSync(path.join(root, 'content/guides', `${name}.md`), 'utf8').trim().split(/^\?\? /m);
+  const sections = body.split(/^## /m).slice(1).map((s) => {
+    const [h, ...rest] = s.split('\n');
+    const kind = (l) => (l.startsWith('- ') ? 'ul' : l.startsWith('| ') ? 'table' : 'p');
+    const blocks = [];
+    let last = '';
+    for (const l of rest.map((x) => x.trim())) {
+      if (l && last && kind(l) === kind(last)) blocks.at(-1).push(l);
+      else if (l) blocks.push([l]);
+      last = l;
+    }
+    const html = blocks.map((lines) => {
+      if (lines.every((l) => l.startsWith('- '))) return `<ul>${lines.map((l) => `<li>${md(l.slice(2))}</li>`).join('')}</ul>`;
+      if (lines[0].startsWith('| ')) {
+        const [head, ...rows] = lines.map((l) => l.slice(2).split(' | '));
+        return `<table><thead><tr>${head.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((c, i) => `<td data-label="${esc(head[i])}">${md(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+      }
+      return `<p>${md(lines.join(' '))}</p>`;
+    }).join('');
+    return { h, id: slugify(h), html };
+  });
+  return { sections, faqs: qa.map((q) => { const [t, ...a] = q.trim().split('\n'); return [t, a.join(' ')]; }) };
+};
+const guideHtml = (g) => `<section class="band"><div class="wrap guide">${g.sections.map((s) => `<section id="${s.id}"><h2>${esc(s.h)}</h2><div>${s.html}</div></section>`).join('')}</div></section>`;
+const toc = (g) => `<nav class="toc" aria-label="On this page"><h2>On this page</h2><ul>${g.sections.map((s) => `<li><a href="#${s.id}">${esc(s.h)}</a></li>`).join('')}</ul></nav>`;
+
 /* ---------- structured data ---------- */
 const bizId = `${biz.url}/#business`;
 const business = {
@@ -75,6 +105,7 @@ const reviewsHtml = (filter = () => true) => {
   return `<section class="band"><div class="wrap"><h2>What customers say</h2><div class="reviews">${list.map((r) => `<figure><blockquote>${esc(r.quote)}</blockquote><figcaption>${esc(r.name)}${r.city ? `, ${esc(r.city)}` : ''}</figcaption></figure>`).join('')}</div>${biz.googleProfileUrl ? `<p><a href="${esc(biz.googleProfileUrl)}">Read our reviews on Google</a></p>` : ''}</div></section>`;
 };
 const directory = () => `<div class="directory">${hubs.map((h) => `<div class="trade photo-card">${img(h.image, { cls: 'photo', sizes: '(min-width:1120px) 370px, (min-width:560px) 45vw, 100vw' })}<h3><a href="${sPath(h)}">${esc(h.name)}</a></h3><p>${esc(h.lead)}</p>${kids(h.slug).length ? linkList(kids(h.slug).map((k) => [k.nav, sPath(k)])) : ''}</div>`).join('')}</div>`;
+const photoCards = (list) => `<div class="directory">${list.map((k) => `<div class="trade photo-card">${img(k.image, { cls: 'photo', sizes: '(min-width:1120px) 370px, (min-width:560px) 45vw, 100vw' })}<h3><a href="${sPath(k)}">${esc(k.name)}</a></h3><p>${esc(k.lead)}</p></div>`).join('')}</div>`;
 const zipForm = () => `<form class="zip" data-zip><label for="zip">Check your zip code</label><div><input id="zip" name="zip" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{5}" maxlength="5" required placeholder="70501"><button class="btn">Check</button></div><p role="status" aria-live="polite"></p></form>`;
 
 /* ---------- service area map, drawn from real coordinates ---------- */
@@ -155,14 +186,15 @@ page({
   ].map(([k, href, h, t, l]) => `<a class="panel" href="${href}">${img(k, { cls: 'bg', sizes: '(min-width:800px) 50vw, 100vw' })}<div><h2>${esc(h)}</h2><p>${esc(t)}</p><span>${esc(l)}</span></div></a>`).join('')}</section>
 <section class="band tint"><div class="wrap split">${img('team', { cls: 'photo', sizes: '(min-width:900px) 45vw, 100vw' })}<div><h2>Engineers who like fixing houses</h2><p>${biz.name} was founded in Lafayette by a husband-and-wife team. Both are lifelong South Louisiana residents and LSU mechanical engineering graduates.</p><p>That training shows up in the work. We look for the reason something failed, fix that, and explain it in plain language.</p><p><a href="/about">Meet Mason and the company</a></p></div></div></section>
 <section class="band"><div class="wrap split wide"><div><h2>Serving Lafayette and Acadiana</h2><p>We are based in Lafayette and work across the parish and the towns around it.</p>${linkList(cities.map((c) => [`Handyman in ${c.name}`, cPath(c)]))}${zipForm()}</div>${areaMap()}</div></section>
-${reviewsHtml()}${faqHtml(homeFaqs)}${cta('Ready to clear the list?', 'Tell us what needs doing and we will send a clear, free estimate.')}`,
+${guideHtml(guide('page-home'))}${reviewsHtml()}${faqHtml(homeFaqs)}${cta('Ready to clear the list?', 'Tell us what needs doing and we will send a clear, free estimate.')}`,
 });
 
 /* ---------- services ---------- */
+const servicesGuide = guide('page-services');
 page({
-  path: '/services', title: T('Handyman Services in Lafayette, LA'), crumbs: [home, ['Services', '/services']],
+  path: '/services', ld: [faqLd(servicesGuide.faqs)], title: T('Handyman Services in Lafayette, LA'), crumbs: [home, ['Services', '/services']],
   desc: 'All handyman, painting, repair, turnover and licensed HVAC services from Cajun Handyman Solutions in Lafayette, LA and Acadiana.',
-  body: `<section class="pagehead"><div class="wrap"><h1>Handyman and HVAC services in Lafayette, LA</h1><p class="lead">Start with the trade you need, or go straight to the specific repair.</p></div></section><section class="band"><div class="wrap">${directory()}</div></section>${cta('Have a mixed list?', 'Most people do. Send it all and we will quote it together.')}`,
+  body: `<section class="pagehead"><div class="wrap"><h1>Handyman and HVAC services in Lafayette, LA</h1><p class="lead">Start with the trade you need, or go straight to the specific repair.</p></div></section><section class="band"><div class="wrap">${directory()}</div></section>${guideHtml(servicesGuide)}${faqHtml(servicesGuide.faqs)}${cta('Have a mixed list?', 'Most people do. Send it all and we will quote it together.')}`,
 });
 
 for (const s of services) {
@@ -171,15 +203,19 @@ for (const s of services) {
   const related = parent ? kids(s.parent).filter((k) => k !== s) : kids(s.slug);
   const relTitle = parent ? `More ${parent.nav.toLowerCase().replace('hvac', 'HVAC')} services` : `Specific ${s.nav.toLowerCase().replace('hvac', 'HVAC')} jobs`;
   const steps = s.steps ?? parent.steps;
+  const g = guide(s.slug);
+  const faqs = [...s.faqs, ...g.faqs];
+  const cards = related.length ? related : hubs.filter((h) => h !== s).slice((hubs.indexOf(s) + 2) % 6, (hubs.indexOf(s) + 2) % 6 + 3);
   const h1 = `${s.name} in Lafayette, LA`;
   page({
     path: sPath(s), title: T(h1).length <= 65 ? T(h1) : h1, desc: s.desc, crumbs,
-    ld: [{ '@type': 'Service', '@id': `${abs(sPath(s))}#service`, name: s.name, serviceType: s.name, ...(s.category && { category: s.category }), description: s.desc, url: abs(sPath(s)), provider: { '@id': bizId }, areaServed: towns.filter((t) => t.tier < 3).map((t) => ({ '@type': 'City', name: `${t.name}, LA` })) }, faqLd(s.faqs)],
+    ld: [{ '@type': 'Service', '@id': `${abs(sPath(s))}#service`, name: s.name, serviceType: s.name, ...(s.category && { category: s.category }), description: s.desc, url: abs(sPath(s)), provider: { '@id': bizId }, areaServed: towns.filter((t) => t.tier < 3).map((t) => ({ '@type': 'City', name: `${t.name}, LA` })) }, faqLd(faqs)],
     body: `<section class="pagehead"><div class="wrap split"><div><h1>${esc(h1)}</h1><p class="lead">${esc(s.lead)}</p><div class="btns">${quoteBtn(s.slug)}${callBtn('btn btn-line')}</div></div>${img(s.image, { cls: 'photo', eager: true, sizes: '(min-width:900px) 45vw, 100vw' })}</div></section>
-<section class="band"><div class="wrap cols"><div class="prose">${s.sections.map(([h, t]) => `<h2>${esc(h)}</h2><p>${md(t)}</p>`).join('')}</div><aside class="sheet"><h2>What is included</h2><dl>${s.included.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></aside></div></section>
+<section class="band"><div class="wrap cols"><div class="prose">${s.sections.map(([h, t]) => `<h2>${esc(h)}</h2><p>${md(t)}</p>`).join('')}${toc(g)}</div><aside class="sheet"><h2>What is included</h2><dl>${s.included.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></aside></div></section>
 <section class="band tint"><div class="wrap"><h2>How it works</h2><ol class="steps">${steps.map(([a, b]) => `<li><h3>${esc(a)}</h3><p>${esc(b)}</p></li>`).join('')}</ol></div></section>
-${reviewsHtml((r) => r.service === s.slug || svc[r.service]?.parent === s.slug)}${faqHtml(s.faqs)}
-<section class="band"><div class="wrap two-lists">${related.length ? `<div><h2>${esc(relTitle)}</h2>${linkList([...related.map((k) => [k.name, sPath(k)]), ...(parent ? [[`All ${parent.name}`, sPath(parent)]] : [])])}</div>` : ''}<div><h2>Where we do this work</h2>${linkList([['Lafayette', '/'], ...cities.map((c) => [c.name, cPath(c)])])}</div></div></section>
+${guideHtml(g)}${reviewsHtml((r) => r.service === s.slug || svc[r.service]?.parent === s.slug)}${faqHtml(faqs)}
+<section class="band tint"><div class="wrap"><h2>${esc(related.length ? relTitle : 'Often done on the same visit')}</h2>${photoCards(cards)}${parent ? `<p><a href="${sPath(parent)}">All ${esc(parent.name)}</a></p>` : ''}</div></section>
+<section class="band"><div class="wrap"><h2>Where we do this work</h2>${linkList([['Lafayette', '/'], ...cities.map((c) => [c.name, cPath(c)])])}</div></section>
 ${cta(`Need ${s.name.split(' & ')[0].toLowerCase().replace('hvac', 'HVAC').replace(/^ac /, 'AC ')}?`, 'Estimates are free for most projects. Tell us about the job and we will take it from there.', s.slug)}`,
   });
 }
@@ -187,10 +223,11 @@ ${cta(`Need ${s.name.split(' & ')[0].toLowerCase().replace('hvac', 'HVAC').repla
 /* ---------- locations ---------- */
 const tier = (n) => towns.filter((t) => t.tier === n);
 const townItems = (list) => `<ul class="links">${list.map((t) => `<li>${t.page ? `<a href="${cPath(t)}">${t.name}</a>` : t.name === 'Lafayette' ? '<a href="/">Lafayette</a>' : t.name}</li>`).join('')}</ul>`;
+const locGuide = guide('page-locations');
 page({
-  path: '/locations', title: T('Service Areas in Acadiana'), crumbs: [home, ['Service Areas', '/locations']],
+  path: '/locations', ld: [faqLd(locGuide.faqs)], title: T('Service Areas in Acadiana'), crumbs: [home, ['Service Areas', '/locations']],
   desc: 'Cajun Handyman Solutions serves Lafayette, Youngsville, Broussard, Carencro, Scott, New Iberia and towns across Acadiana. Check your zip code.',
-  body: `<section class="pagehead"><div class="wrap"><h1>Handyman service areas across Acadiana</h1><p class="lead">Based in Lafayette, working in ${towns.length} towns across the region.</p></div></section><section class="band"><div class="wrap split wide"><div>${zipForm()}<h2>Primary areas</h2>${townItems(tier(1))}<h2>Secondary areas</h2>${townItems(tier(2))}<h2>Extended areas</h2>${townItems(tier(3))}</div>${areaMap()}</div></section>${cta('Not sure we cover you?', 'Call or send your address and we will tell you.')}`,
+  body: `<section class="pagehead"><div class="wrap"><h1>Handyman service areas across Acadiana</h1><p class="lead">Based in Lafayette, working in ${towns.length} towns across the region.</p></div></section><section class="band"><div class="wrap split wide"><div>${zipForm()}<h2>Primary areas</h2>${townItems(tier(1))}<h2>Secondary areas</h2>${townItems(tier(2))}<h2>Extended areas</h2>${townItems(tier(3))}</div>${areaMap()}</div></section>${guideHtml(locGuide)}${faqHtml(locGuide.faqs)}${cta('Not sure we cover you?', 'Call or send your address and we will tell you.')}`,
 });
 const cityPhotos = {
   youngsville: 'scene-newbuild', broussard: 'scene-newbuild', carencro: 'scene-street', duson: 'scene-street',
@@ -199,34 +236,37 @@ const cityPhotos = {
 for (const c of cities) {
   const p = c.page;
   const h1 = `Handyman in ${c.name}, LA`;
-  const faqs = [p.faq, [`How soon can you get to ${c.name}?`, 'Most jobs can be scheduled within 24 to 48 hours, depending on availability and scope.'], [`Are estimates free in ${c.name}?`, 'Yes, for most projects. Send your list or call and we will give you a clear quote.']];
+  const g = guide(`city-${c.page.slug}`);
+  const faqs = [p.faq, ...g.faqs, [`How soon can you get to ${c.name}?`, 'Most jobs can be scheduled within 24 to 48 hours, depending on availability and scope.'], [`Are estimates free in ${c.name}?`, 'Yes, for most projects. Send your list or call and we will give you a clear quote.']];
   page({
     path: cPath(c), title: T(h1), crumbs: [home, ['Service Areas', '/locations'], [c.name, cPath(c)]],
     desc: `Handyman in ${c.name}, LA for repairs, painting, rental turnovers and licensed HVAC. Local, insured team from Lafayette. Free estimates.`,
     ld: [{ '@type': 'Service', name: `Handyman service in ${c.name}, LA`, serviceType: 'Handyman', url: abs(cPath(c)), provider: { '@id': bizId }, areaServed: { '@type': 'City', name: c.name, containedInPlace: { '@type': 'AdministrativeArea', name: `${p.parish}, Louisiana` } } }, faqLd(faqs)],
     body: `<section class="pagehead"><div class="wrap split"><div><h1>${esc(h1)}</h1><p class="lead">${esc(p.lead)}</p><div class="btns">${quoteBtn('')}${callBtn('btn btn-line')}</div></div>${img(cityPhotos[c.slug], { cls: 'photo', eager: true, sizes: '(min-width:900px) 45vw, 100vw' })}</div></section>
-<section class="band"><div class="wrap cols"><div class="prose">${p.sections.map(([h, t]) => `<h2>${esc(h)}</h2><p>${md(t)}</p>`).join('')}</div><aside class="sheet"><h2>Good to know</h2><dl><dt>Parish</dt><dd>${esc(p.parish)}</dd><dt>Zip code</dt><dd>${c.zips.join(', ')}</dd><dt>Hours</dt><dd>${biz.hoursText}</dd><dt>HVAC license</dt><dd>${biz.hvacLicense}</dd></dl></aside></div></section>
-<section class="band tint"><div class="wrap"><h2>Often useful in ${esc(c.name)}</h2><div class="directory">${p.picks.map((k) => `<div class="trade"><h3><a href="${sPath(svc[k])}">${esc(svc[k].name)}</a></h3><p>${esc(svc[k].lead)}</p></div>`).join('')}</div><p><a href="/services">See all services</a></p></div></section>
-${reviewsHtml((r) => r.city === c.name)}${faqHtml(faqs, `Questions from ${c.name}`)}<section class="band"><div class="wrap"><h2>Nearby towns we serve</h2>${linkList([['Lafayette', '/'], ...p.near.map((n) => [cityBySlug[n].name, cPath(cityBySlug[n])]), ['All service areas', '/locations']])}</div></section>${cta(`Need a hand in ${c.name}?`, 'Send the list and get a free estimate.')}`,
+<section class="band"><div class="wrap cols"><div class="prose">${p.sections.map(([h, t]) => `<h2>${esc(h)}</h2><p>${md(t)}</p>`).join('')}${toc(g)}</div><aside class="sheet"><h2>Good to know</h2><dl><dt>Parish</dt><dd>${esc(p.parish)}</dd><dt>Zip code</dt><dd>${c.zips.join(', ')}</dd><dt>Hours</dt><dd>${biz.hoursText}</dd><dt>HVAC license</dt><dd>${biz.hvacLicense}</dd></dl></aside></div></section>
+<section class="band tint"><div class="wrap"><h2>Often useful in ${esc(c.name)}</h2>${photoCards(p.picks.map((k) => svc[k]))}<p><a href="/services">See all services</a></p></div></section>
+${guideHtml(g)}${reviewsHtml((r) => r.city === c.name)}${faqHtml(faqs, `Questions from ${c.name}`)}<section class="band"><div class="wrap"><h2>Nearby towns we serve</h2>${linkList([['Lafayette', '/'], ...p.near.map((n) => [cityBySlug[n].name, cPath(cityBySlug[n])]), ['All service areas', '/locations']])}</div></section>${cta(`Need a hand in ${c.name}?`, 'Send the list and get a free estimate.')}`,
   });
 }
 
 /* ---------- other pages ---------- */
-const pmFaqs = [svc.turnover.faqs[2], svc['property-maintenance'].faqs[0], svc.turnover.faqs[0], ['Do you work on light commercial property?', 'Yes. We work on homes, rentals and light commercial spaces.']];
+const pmGuide = guide('page-property-managers');
+const pmFaqs = [svc.turnover.faqs[2], svc['property-maintenance'].faqs[0], svc.turnover.faqs[0], ['Do you work on light commercial property?', 'Yes. We work on homes, rentals and light commercial spaces.'], ...pmGuide.faqs];
 page({
   path: '/property-managers', title: 'Property Manager Maintenance in Lafayette, LA', crumbs: [home, ['Property Managers', '/property-managers']],
   desc: 'Maintenance, make-readies and licensed HVAC for property managers and investors in Lafayette, LA. One contact, clear quotes, 3 to 5 day turnovers.',
   ld: [faqLd(pmFaqs)],
   body: `<section class="pagehead"><div class="wrap split"><div><h1>Maintenance for property managers in Lafayette, LA</h1><p class="lead">One contact for repairs, turnovers and HVAC across your portfolio, whether that is one rental or many.</p><div class="btns">${quoteBtn('property-maintenance')}${callBtn('btn btn-line')}</div></div>${img('property-maintenance', { cls: 'photo', eager: true, sizes: '(min-width:900px) 45vw, 100vw' })}</div></section>
-<section class="band"><div class="wrap cols"><div class="prose"><h2>Fewer vendors to manage</h2><p>A normal turnover can involve a painter, a handyman and an HVAC company. We cover all three, so there is one schedule and one point of contact.</p><h2>Units back on the market</h2><p>Most standard <a href="/services/turnover">turnovers</a> are finished in 3 to 5 days. Non-emergency <a href="/services/property-maintenance">maintenance requests</a> are typically addressed within 24 to 48 hours.</p><h2>HVAC without the wait</h2><p>We are licensed for <a href="/services/hvac">HVAC</a> and prioritize urgent calls from our regular property management clients. <a href="/services/hvac-maintenance">Routine maintenance</a> can be scheduled across several units.</p></div><aside class="sheet"><h2>At a glance</h2><dl><dt>Standard turnover</dt><dd>3 to 5 days</dd><dt>Maintenance response</dt><dd>24 to 48 hours, non-emergency</dd><dt>Work orders</dt><dd>We work in your preferred system</dd><dt>Coverage</dt><dd>Licensed and insured, HVAC ${biz.hvacLicense}</dd></dl></aside></div></section>
-${faqHtml(pmFaqs)}<section class="band"><div class="wrap"><h2>Where we support rentals</h2>${linkList([['Lafayette', '/'], ...cities.map((c) => [c.name, cPath(c)])])}</div></section>${cta('Have a unit coming vacant?', 'Send the address and move-out date and we will quote the turnover.', 'turnover')}`,
+<section class="band"><div class="wrap cols"><div class="prose"><h2>Fewer vendors to manage</h2><p>A normal turnover can involve a painter, a handyman and an HVAC company. We cover all three, so there is one schedule and one point of contact.</p><h2>Units back on the market</h2><p>Most standard <a href="/services/turnover">turnovers</a> are finished in 3 to 5 days. Non-emergency <a href="/services/property-maintenance">maintenance requests</a> are typically addressed within 24 to 48 hours.</p><h2>HVAC without the wait</h2><p>We are licensed for <a href="/services/hvac">HVAC</a> and prioritize urgent calls from our regular property management clients. <a href="/services/hvac-maintenance">Routine maintenance</a> can be scheduled across several units.</p>${toc(pmGuide)}</div><aside class="sheet"><h2>At a glance</h2><dl><dt>Standard turnover</dt><dd>3 to 5 days</dd><dt>Maintenance response</dt><dd>24 to 48 hours, non-emergency</dd><dt>Work orders</dt><dd>We work in your preferred system</dd><dt>Coverage</dt><dd>Licensed and insured, HVAC ${biz.hvacLicense}</dd></dl></aside></div></section>
+${guideHtml(pmGuide)}${faqHtml(pmFaqs)}<section class="band"><div class="wrap"><h2>Where we support rentals</h2>${linkList([['Lafayette', '/'], ...cities.map((c) => [c.name, cPath(c)])])}</div></section>${cta('Have a unit coming vacant?', 'Send the address and move-out date and we will quote the turnover.', 'turnover')}`,
 });
+const aboutGuide = guide('page-about');
 page({
-  path: '/about', title: T('About Mason Ball'), crumbs: [home, ['About', '/about']],
+  path: '/about', ld: [faqLd(aboutGuide.faqs)], title: T('About Mason Ball'), crumbs: [home, ['About', '/about']],
   desc: 'Cajun Handyman Solutions was founded in Lafayette by a husband-and-wife team of LSU mechanical engineers. Meet Mason Ball.',
   body: `<section class="pagehead"><div class="wrap split"><div><h1>About Cajun Handyman Solutions</h1><p class="lead">Founded in Lafayette by a husband-and-wife team, both lifelong South Louisiana residents and LSU mechanical engineering graduates.</p></div>${img('team', { cls: 'photo', eager: true, sizes: '(min-width:900px) 45vw, 100vw' })}</div></section>
 <section class="band"><div class="wrap cols"><div class="prose"><h2>Meet Mason Ball</h2><p>Mason brings an engineer's precision to home repair and HVAC. With hands-on experience in residential construction, handyman work and HVAC, he approaches each job the same way: understand the problem, choose a practical fix and do it right the first time.</p><h2>Why an engineering background helps</h2><p>Most repairs have a cause behind them. A ceiling stain is a leak. A cold, damp room can be an oversized AC. We look for the root cause and not only the quick fix, so you are not paying for the same repair twice.</p><h2>How we work</h2><p>We show up, communicate clearly and treat every property like our own. That is what we were raised on here: hard work, honesty and integrity.</p></div><aside class="sheet"><h2>The basics</h2><dl><dt>Based in</dt><dd>Lafayette, Louisiana</dd><dt>Education</dt><dd>LSU mechanical engineering</dd><dt>License</dt><dd>State HVAC ${biz.hvacLicense}</dd><dt>Insurance</dt><dd>Fully insured</dd><dt>Hours</dt><dd>${biz.hoursText}</dd></dl></aside></div></section>
-<section class="band"><div class="wrap"><h2>What we do</h2>${linkList(hubs.map((h) => [h.name, sPath(h)]))}</div></section>${cta('Put us to work', 'Send us the list or call to talk it through.')}`,
+${guideHtml(aboutGuide)}${faqHtml(aboutGuide.faqs)}<section class="band"><div class="wrap"><h2>What we do</h2>${linkList(hubs.map((h) => [h.name, sPath(h)]))}</div></section>${cta('Put us to work', 'Send us the list or call to talk it through.')}`,
 });
 page({
   path: '/contact', title: T('Contact Us in Lafayette, LA'), crumbs: [home, ['Contact', '/contact']],

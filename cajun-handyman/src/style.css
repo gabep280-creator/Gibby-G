@@ -87,6 +87,17 @@ img,svg{max-width:100%;height:auto;display:block}
 .cols{display:grid;grid-template-columns:1.7fr 1fr;gap:clamp(2rem,5vw,4.5rem);align-items:start}
 .cols>*{min-width:0}
 .prose{max-width:42em}.prose h2{margin:2.2rem 0 .7rem;font-size:2rem}.prose h2:first-child{margin-top:0}
+.guide{display:grid;gap:clamp(2rem,4vw,3rem)}
+.guide>section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:1rem clamp(1.75rem,5vw,4rem);border-top:3px solid var(--blue);padding-top:1.3rem;scroll-margin-top:6rem}
+.guide h2{font-size:clamp(1.7rem,2.6vw,2.1rem)}
+.guide>section>div{display:grid;gap:1rem;min-width:0}
+.guide p,.guide ul{max-width:42em}
+.guide ul{margin:0;padding-left:1.2rem;display:grid;gap:.4rem}.guide li::marker{color:var(--red)}
+.guide table{width:100%;border-collapse:collapse;font-size:1rem}
+.guide th{text-align:left;color:var(--navy);background:var(--tint);padding:.65rem .8rem;font-weight:600}
+.guide td{border-bottom:1px solid var(--line);padding:.65rem .8rem;vertical-align:top}.guide td:first-child{font-weight:600}
+.toc{margin-top:2.2rem;border-left:4px solid var(--gold);padding-left:1.2rem}
+.toc h2,.prose .toc h2{font-size:1.4rem;margin:0 0 .5rem}.toc ul{list-style:none;margin:0;padding:0;display:grid;gap:.3rem}
 .sheet{background:var(--tint);border-radius:6px;padding:1.6rem;overflow-wrap:anywhere}
 .sheet h2{font-size:1.7rem;margin-bottom:.8rem}
 .sheet dt{font-weight:600;border-top:1px solid var(--line);padding-top:.7rem;color:var(--navy)}
@@ -165,6 +176,12 @@ footer .links{display:block}
 .hero::after{background:rgb(11 31 77/.72)}
 .hero .wrap,.split,.wide,.cols,.faq{grid-template-columns:1fr}
 .foot{grid-template-columns:1fr 1fr}
+.guide>section{grid-template-columns:1fr}
+.guide thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.guide table,.guide tbody,.guide tr,.guide td{display:block}
+.guide tr{border-bottom:1px solid var(--line);padding:.7rem 0}.guide td{border:0;padding:.12rem 0}
+.guide td:first-child{color:var(--navy);font-size:1.08rem}
+.guide td:not(:first-child)::before{content:attr(data-label) ": ";font-weight:600;color:var(--soft)}
 .steps{grid-template-columns:1fr;gap:1.3rem}
 .map{display:none}
 footer{padding-bottom:5.5rem}

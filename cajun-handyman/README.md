@@ -13,6 +13,7 @@ npm run preview   # http://localhost:4321
 - `site.config.mjs`: phone, email, hours, license, form endpoint, Google profile links, reviews
 - `content/services.mjs`: the 23 service pages
 - `content/cities.mjs`: towns, zip codes and the 9 city pages
+- `content/guides/`: the in-depth copy for each page (`<service>.md`, `city-<town>.md`, `page-<name>.md`). `##` headings, paragraphs, `- lists`, `| a | b` tables, and `?? Question` with the answer on the next line, which joins the page's FAQs
 - `content/images.json` and `public/images/`: photos (a service without a photo simply shows none)
 - `build.mjs`: page templates and structured data
 
