@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { addBill, addSide, assignMany, canSchedule, enterDue, fixEnvelopes, getPaid, deleteSchedule, payBill, setBill, setPay, setSide, skipDue, unpayBill } from "../actions";
 import { computeBudget } from "../engine/budget";
-import { addDays, daysBetween, fmtDay, fmtDayLong, fmtMonthShort, isDate, monthOf } from "../engine/dates";
+import { addDays, daysBetween, fmtDay, fmtDayLong, fmtMonthShort, monthOf } from "../engine/dates";
 import { money, money0 } from "../engine/money";
-import { billName, isBill, paidBills, payPlan, paySchedule, payWeeks, perCheck, perMonth, sideIn, type Check, type Week } from "../engine/paycheck";
+import { billName, isBill, paidBills, payPlan, paySchedule, payWeeks, perMonth, sideIn, type Check, type Week } from "../engine/paycheck";
 import type { Category, Cents, Schedule } from "../engine/types";
 import type { Ctx } from "./App";
 import { Amount, DueDay, Field, Icon, Seg } from "./bits";
+import { Remind } from "./More";
 import { MoveDialog } from "./CategoryDialog";
+import { PayFields, payDraft, payOf } from "./PayFields";
 
-const FREQ = { once: "once", weekly: "weekly", biweekly: "every 2 weeks", monthly: "", quarterly: "every 3 months", yearly: "yearly" };
+const FREQ = { once: "once", weekly: "weekly", biweekly: "every 2 weeks", semimonthly: "twice a month", monthly: "", quarterly: "every 3 months", yearly: "yearly" };
 
 export function Paydays({ ctx }: { ctx: Ctx }) {
   const { s, today } = ctx;
@@ -47,15 +49,16 @@ export function Paydays({ ctx }: { ctx: Ctx }) {
     <div className="page">
       <header className="title"><div>
         <h1>{!pay ? "What to take from each paycheck" : !any ? "Now add your bills" : first?.total ? `Take ${money(first.total)} from your ${fmtDay(first.date)} paycheck` : "Your next paycheck is all yours"}</h1>
-        <p className="lede">{!pay ? "Enter your monthly income and your bills. You’ll see how much to set aside each payday, and which bills it’s for." : !any ? "Give each envelope below its monthly cost and the day it’s due." : <>That leaves {money(first?.left ?? 0)} for everything else.</>}</p>
+        <p className="lede">{!pay ? "Enter your pay and your bills. You’ll see how much to set aside each payday, and which bills it’s for." : !any ? "Give each envelope below its monthly cost and the day it’s due." : <>That leaves {money(first?.left ?? 0)} for everything else.</>}</p>
       </div>
         <Seg label="Show" value={tab} onChange={setTab} options={[["checks", "Paychecks"], ["side", "Side money"], ["setup", "Income and bills"]]} />
       </header>
 
-      {tab === "setup" && <PayForm key={(pay?.id ?? "") + pay?.amount + pay?.next + pay?.freq} pay={pay} today={today} />}
+      {tab === "setup" && <PayForm key={(pay?.id ?? "") + pay?.amount + pay?.next + pay?.freq + pay?.day} pay={pay} today={today} />}
       {tab === "checks" && !(plan && any) && <p className="empty">Fill in your income and at least one bill to see your paychecks here.</p>}
 
       {tab === "checks" && <BillList ctx={ctx} bills={bills} />}
+      {tab === "checks" && bills.length > 0 && <details><summary>Remind me before bills are due</summary><Remind s={s} /></details>}
 
       {tab === "checks" && shorts.length > 0 && (
         <section className="warnbox" role="status">
@@ -156,18 +159,13 @@ function BillList({ ctx: { s, today, open }, bills }: { ctx: Ctx; bills: Schedul
 }
 
 function PayForm({ pay, today }: { pay?: Schedule; today: string }) {
-  const [monthly, setMonthly] = useState<Cents | null>(pay ? pay.monthly ?? perMonth(pay) : 0);
-  const [freq, setFreq] = useState<"weekly" | "biweekly">(pay?.freq === "biweekly" ? "biweekly" : "weekly");
-  const [next, setNext] = useState(pay?.next ?? "");
-  const ok = !!monthly && monthly > 0 && isDate(next) && next >= addDays(today, -31);
-  const same = pay && monthly === (pay.monthly ?? perMonth(pay)) && freq === pay.freq && next === pay.next;
+  const [d, setD] = useState(() => payDraft(pay));
+  const p = payOf(d, today);
+  const same = pay && p && p.amount === pay.amount && p.monthly === (pay.monthly ?? perMonth(pay)) && p.freq === pay.freq && p.next === pay.next && (p.freq !== "semimonthly" || p.day === pay.day);
   return (
-    <form className="pay-form" onSubmit={(e) => { e.preventDefault(); if (ok) setPay(pay?.id, monthly, freq, next); }}>
-      <Field label="Monthly income, after tax"><Amount id="income" className="num" value={monthly} onChange={setMonthly} /></Field>
-      <Field label="Paid"><select id="pay-freq" value={freq} onChange={(e) => setFreq(e.target.value as "weekly")}><option value="weekly">Every week</option><option value="biweekly">Every 2 weeks</option></select></Field>
-      <Field label="Next payday"><input id="payday" type="date" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
-      <p className="muted" style={{ gridColumn: "1 / -1" }}>{monthly ? <>About <b>{money(perCheck(monthly, freq))}</b> per paycheck: a year of income over {freq === "weekly" ? 52 : 26} paydays.</> : "Use your take-home pay."}</p>
-      {!same && <button type="submit" className="primary" style={{ gridColumn: "1 / -1", justifySelf: "start" }} disabled={!ok}>{pay ? "Update paycheck" : "Save paycheck"}</button>}
+    <form className="pay-form pay-fields" onSubmit={(e) => { e.preventDefault(); if (p) setPay(pay?.id, p); }}>
+      <PayFields d={d} onChange={setD} today={today} />
+      {!same && <button type="submit" className="primary" style={{ gridColumn: "1 / -1", justifySelf: "start" }} disabled={!p}>{pay ? "Update paycheck" : "Save paycheck"}</button>}
     </form>
   );
 }

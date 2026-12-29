@@ -12,8 +12,11 @@ npm run build    # one self-contained file: dist/index.html
 
 ## What it does
 
+- **Home**: what is safe to spend before the next payday, the next bills, and what the next paycheck is for.
+- **Setup**: three short steps for accounts, paycheck and bills. Pay can be weekly, every 2 weeks, twice a month or monthly.
+- **Reminders**: bills and paydays as a calendar file, with alerts the day before and on the day.
 - **Plan**: assign every dollar to an envelope, carry leftovers forward, cover overspending, move money. Targets can be a monthly amount, a refill level, or a total by a date that repeats.
-- **Paydays**: enter monthly income and each bill's cost and due day; see what to take from every paycheck and for which bills. "I got paid" records the income and fills the envelopes.
+- **Paydays**: enter your pay and each bill's cost and due day; see what to take from every paycheck and for which bills. "I got paid" records the income and fills the envelopes.
 - **One set of envelopes**: Plan and Paydays read the same costs and due days, so a change in either shows in both.
 - **Paid or not**: the plan lists every bill, green when paid and red when not. Tap to change it.
 - **Bills to pay**: a checklist at the top of Paydays. Mark a bill paid with one tap, or take it back.
@@ -33,3 +36,5 @@ There is no bank connection. Transactions are typed or imported from files.
 - The main invariant, tested on random budgets: cash = ready to assign + envelopes + uncategorized activity.
 - `src/store.ts` holds the state, undo, and saving. On a claude.ai page the budget is saved in the viewer's private storage and syncs live. Anywhere else it is saved in the browser's `localStorage`.
 - `src/engine/shards.ts` splits a budget into one document per month of transactions, so two devices rarely write the same one. If they do, the last write wins.
+
+What is left before an App Store release is in [LAUNCH.md](LAUNCH.md).

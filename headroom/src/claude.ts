@@ -22,10 +22,15 @@ export async function saveFile(filename: string, data: string): Promise<string |
       if (!d) return "Downloads are not available here.";
       await d.save({ filename, data });
       return null;
-    } catch { return "The download did not go through."; }
+    } catch (e) {
+      const code = (e as { code?: string }).code;
+      if (code === "declined") return null;
+      if (code === "host_unavailable") return "This app can’t save files. Open Headroom in a browser to do this.";
+      return "The file wasn’t saved. Try again in a moment.";
+    }
   }
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([data]));
+  a.href = URL.createObjectURL(new Blob([data], { type: filename.endsWith(".ics") ? "text/calendar" : "" }));
   a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);

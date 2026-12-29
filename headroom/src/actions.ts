@@ -1,7 +1,7 @@
 import { balances, computeBudget, needsCategory } from "./engine/budget";
 import { monthOf, nextDate, today } from "./engine/dates";
 import { normPayee } from "./engine/forecast";
-import { billName, findPayment, isBill, nextDue, payPlan, perCheck, redate } from "./engine/paycheck";
+import { billName, findPayment, isBill, nextDue, payPlan, redate } from "./engine/paycheck";
 import type { Changes } from "./engine/targets";
 import { CARD_GROUP, RTA, uid, type Account, type AccountType, type Cents, type Schedule, type State, type Tx } from "./engine/types";
 import { addCard } from "./engine/ynab";
@@ -165,13 +165,13 @@ export const rehome = (s: State) => {
 };
 export const canSchedule = (s: State) => !!billAccount(s);
 
-export const setPay = (id: string | undefined, monthly: Cents, freq: "weekly" | "biweekly", next: string) =>
-  edit((s) => {
-    const p = { monthly, amount: perCheck(monthly, freq), freq, next, day: Number(next.slice(8)) };
-    const x = s.schedules.find((y) => y.id === id);
-    if (x) Object.assign(x, p);
-    else s.schedules.push({ id: uid(), payee: "Paycheck", accountId: billAccount(s)!, catId: RTA, ...p });
-  });
+export type Pay = Pick<Schedule, "amount" | "freq" | "next" | "day"> & { monthly: Cents };
+export const putPay = (s: State, id: string | undefined, p: Pay) => {
+  const x = s.schedules.find((y) => y.id === id);
+  if (x) Object.assign(x, p);
+  else s.schedules.push({ id: uid(), payee: "Paycheck", accountId: billAccount(s)!, catId: RTA, ...p });
+};
+export const setPay = (id: string | undefined, p: Pay) => edit((s) => putPay(s, id, p), "Paycheck saved");
 
 /**
  * What an envelope costs, however it was entered. With a due day it is a bill; without one it is a

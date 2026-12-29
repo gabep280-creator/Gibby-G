@@ -81,7 +81,7 @@ export function CategoryDialog({ ctx: { s, go }, id, v, onClose, onMove }: { ctx
           <small>{{ none: "No target. Assign whatever you like.", bill: "Has a due date. The same bill as on Paydays: change it in either place.", monthly: "Add this much every month, even if some is left over.", refill: "Top up to this much each month. Leftovers count toward it.", by: "Reach this total, spread evenly over the months until it’s due." }[kind]}</small>
           {kind === "bill" && (bills.length > 1 ? <p className="muted">This envelope pays {bills.length} bills. Change them on Paydays, under “Income and bills”.</p> : <div className="two">
             <Field label="Cost"><Amount value={amount} onChange={setAmount} /></Field>
-            <Field label="Due day"><DueDay value={day} onChange={setDay} /></Field>
+            {(!bills[0] || bills[0].freq === "monthly") && <Field label="Due day"><DueDay value={day} onChange={setDay} /></Field>}
           </div>)}
           {kind !== "none" && kind !== "bill" && (
             <div className="two">

@@ -22,7 +22,8 @@
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
-html { scrollbar-gutter: stable; }
+html { scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+html:has(dialog[open]) { overflow: hidden; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 "Red Hat Text", system-ui, sans-serif; overflow-x: clip; }
 h1, h2, p, fieldset, legend, ol { margin: 0; }
 h1, h2, .brand, .big { font-family: var(--display); font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; }
@@ -36,6 +37,8 @@ small { font-size: 13px; color: var(--soft); }
 
 button, .hot { font: inherit; font-size: 15px; font-weight: 600; color: var(--ink); background: var(--bg); border: 1px solid var(--rule); border-radius: 8px; min-height: 40px; padding: 7px 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
 button:hover:not(:disabled) { background: var(--tint); }
+button, a, select, input { touch-action: manipulation; }
+button:active:not(:disabled) { opacity: 0.7; }
 button:disabled { opacity: 0.5; cursor: default; }
 :focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
 button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
@@ -82,7 +85,7 @@ legend { padding: 0 0 10px; }
 .side-accounts button span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-foot { margin-top: auto; justify-content: start; }
 .side-foot small { margin-inline-start: auto; }
-.only-small { display: none; }
+.only-small, .side a.only-phone { display: none; }
 .strip { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: center; padding: 7px 16px; background: var(--warn-bg); color: var(--warn); font-size: 14px; }
 .strip.bad { background: var(--bad-bg); color: var(--bad); }
 .strip button { min-height: 32px; padding: 3px 11px; font-size: 14px; }
@@ -150,6 +153,19 @@ button.paid-mark::after { content: ""; position: absolute; inset: -8px; }
 .foot .link { margin-inline-end: 10px; }
 .notice { background: var(--tint); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; }
 
+.home h1 { font: 600 17px "Red Hat Text", system-ui, sans-serif; letter-spacing: 0; }
+.home > div { max-width: 34em; }
+.home .big { margin: 6px 0 8px; font-size: clamp(46px, 8vw, 64px); }
+.band .home { margin-top: 0; }
+.steps { display: flex; gap: 6px; }
+.steps i { flex: 1; height: 5px; border-radius: 3px; background: var(--rule); }
+.steps i.on { background: var(--s1); }
+.setup-bills { display: grid; gap: 8px; }
+.setup-bill { display: grid; grid-template-columns: minmax(0, 1fr) 118px 96px 40px; gap: 8px; align-items: center; }
+.setup-bill.head { font-size: 14px; color: var(--soft); }
+.setup-bill .num { text-align: end; }
+.pay-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
 /* paydays */
 .pay-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: end; }
 .bill { display: grid; grid-template-columns: minmax(0, 1fr) 128px 104px 170px; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--rule); }
@@ -189,6 +205,7 @@ button.paid-mark::after { content: ""; position: absolute; inset: -8px; }
 .when { width: 58px; flex: none; color: var(--soft); font-size: 14px; }
 .line > button:not(.text) { font-size: 14px; min-height: 36px; padding: 4px 11px; flex: none; }
 .sub { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--ink); }
+.sub .link { padding-inline: 0 !important; }
 .sub button { font-size: 14px; min-height: 36px; padding: 4px 12px; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 14px; border-block: 1px solid var(--rule); padding: 13px 0; }
 .stats small { display: block; }
@@ -277,6 +294,7 @@ kbd { font: 600 13px "Red Hat Text", system-ui; border: 1px solid var(--rule); b
 .welcome section .brand { padding: 0; }
 .welcome h1 { font-size: clamp(36px, 6.4vw, 64px); }
 .welcome section > p { font-size: 18px; max-width: 36em; }
+.fine { font-size: 15px !important; }
 .welcome > svg { width: 100%; height: clamp(150px, 34vh, 320px); display: block; }
 .welcome > svg path { fill: var(--hot); }
 .on-blue { background: none; border-color: rgb(255 255 255 / 0.55); color: #fff; }
@@ -286,18 +304,25 @@ kbd { font: 600 13px "Red Hat Text", system-ui; border: 1px solid var(--rule); b
 @media (max-width: 860px) {
   .app { display: block; }
   .side { position: fixed; inset: auto 0 0 0; height: auto; flex-direction: row; padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)); background: var(--bg); border: 0; border-top: 1px solid var(--rule); z-index: 20; overflow: visible; gap: 0; }
-  .side .brand, .side-accounts, .side-foot { display: none; }
+  .side .brand, .side-accounts, .side-foot, .side a.tucked { display: none; }
+  .side a.only-phone { display: flex; }
+  .side a.lit { color: var(--link); font-weight: 600; }
+  .side a:nth-of-type(n + 3) { order: 2; }
   .side a { flex: 1; flex-direction: column; gap: 1px; font-size: 13px; padding: 5px 0; min-height: 50px; position: relative; justify-content: center; }
   .side a[aria-current] { background: none; color: var(--link); font-weight: 600; }
   .count { position: absolute; top: 2px; left: calc(50% + 6px); margin: 0; }
-  .side .add { position: fixed; right: 16px; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); margin: 0; border-radius: 28px; width: 56px; height: 56px; padding: 0; box-shadow: 0 6px 18px rgb(0 0 0 / 0.28); }
+  .side .add { order: 1; flex: none; align-self: center; width: 52px; height: 48px; margin: 0 4px; padding: 0; border-radius: 16px; }
   .side .add span { display: none; }
   .only-small { display: inline-flex; }
-  .page { padding-bottom: 150px; }
+  .page { padding-bottom: 110px; }
   .toast { bottom: 76px; }
   .afford { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 620px) {
+  dialog, dialog.wide { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 18px 18px 0 0; max-height: calc(100dvh - 28px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .setup-bill { grid-template-columns: minmax(0, 1fr) 92px 88px 32px; gap: 6px; }
+  .setup-bill input, .setup-bill select { padding-inline: 7px; }
+  .setup-bill .square { width: 32px; }
   .plan-row { grid-template-columns: minmax(0, 1fr) 98px 104px; gap: 4px; }
   .plan-row .act { display: none; }
   .assign { padding-inline: 5px; font-size: 16px; }
@@ -311,7 +336,7 @@ kbd { font: 600 13px "Red Hat Text", system-ui; border: 1px solid var(--rule); b
   .side-line { gap: 7px; }
   .side-line input { width: 88px; }
   .pay-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pay-form .field:first-child { grid-column: 1 / -1; }
+  .pay-form:not(.pay-fields) .field:first-child { grid-column: 1 / -1; }
   .low { margin: 0; border: 0; padding: 0; flex-basis: 100%; }
   .filters { grid-template-columns: 1fr 1fr; }
   .filters input { grid-column: 1 / -1; }
@@ -326,4 +351,18 @@ kbd { font: 600 13px "Red Hat Text", system-ui; border: 1px solid var(--rule); b
 @media (prefers-reduced-motion: no-preference) {
   .toast { animation: rise 0.18s ease-out; }
   @keyframes rise { from { translate: -50% 12px; opacity: 0; } }
+}
+/* fingers need 44px, and iPhones zoom in on fields with smaller text */
+@media (pointer: coarse) {
+  button, .hot, .seg button, .sub button, .strip button, .bill .row button, .line > button:not(.text), .pick, button.link, summary, .bar, .toast button { min-height: 44px; }
+  button.square { width: 44px; }
+  .setup-bill .square { width: 32px; }
+  input, select, .pick { font-size: 16px; }
+  .assign { min-height: 44px; }
+  .mark-c, .paid-mark, .bill .what small button { min-height: 0; }
+  .plan-row button.text, .pill, .mark-c, .bill .what small button { position: relative; }
+  .plan-row button.text, .pill { min-height: 0; }
+  .plan-row button.text::after, .pill::after, .mark-c::after, .bill .what small button::after { content: ""; position: absolute; inset: -7px -4px; }
+  .paid-mark::after { inset: -10px !important; }
+  .check { min-height: 44px; }
 }

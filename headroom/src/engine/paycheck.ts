@@ -4,7 +4,7 @@ import { billsOf, needed } from "./targets";
 import { normPayee } from "./forecast";
 import { RTA, type Cents, type Freq, type Schedule, type State, type Tx } from "./types";
 
-const PER_YEAR: Record<Freq, number> = { once: 0, weekly: 52, biweekly: 26, monthly: 12, quarterly: 4, yearly: 1 };
+const PER_YEAR: Record<Freq, number> = { once: 0, weekly: 52, biweekly: 26, semimonthly: 24, monthly: 12, quarterly: 4, yearly: 1 };
 
 /** Paychecks do not line up with months, so a year of income is spread over a year of paydays. */
 export const perCheck = (monthly: Cents, freq: Freq): Cents => Math.round((monthly * 12) / PER_YEAR[freq]);

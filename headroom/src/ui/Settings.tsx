@@ -2,9 +2,11 @@ import { useState } from "react";
 import { saveFile } from "../claude";
 import { toCsv } from "../engine/csv";
 import { plain } from "../engine/money";
+import { isBill } from "../engine/paycheck";
 import { fromShards, toShards } from "../engine/shards";
 import { edit, redo, replace, say, undo, useStore } from "../store";
 import type { Ctx } from "./App";
+import { Remind } from "./More";
 import { Dialog, Field, Icon, catName } from "./bits";
 import { ImportYnab } from "./Import";
 import { CURRENCIES } from "./Welcome";
@@ -40,6 +42,7 @@ export function Settings({ ctx: { s, today }, onClose }: { ctx: Ctx; onClose: ()
     <Dialog title="Settings" onClose={onClose}>
       <p className="muted">{sync === "demo" ? "You’re looking at sample data. Nothing is saved." : sync === "local" ? "This budget is kept in this browser only. Export a backup now and then." : "This budget is saved to your account and stays in step across your devices."}</p>
       <Field label="Currency" hint="Changes the symbol only. Amounts are not converted."><select value={s.currency} onChange={(e) => edit((d) => { d.currency = e.target.value; })}>{CURRENCIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
+      {s.schedules.some((x) => isBill(s, x)) && <fieldset><legend>Bill reminders</legend><Remind s={s} /></fieldset>}
       <fieldset><legend>Your data</legend>
         <div className="row">
           <button type="button" onClick={backup}>Export backup</button>

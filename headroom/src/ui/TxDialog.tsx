@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { deleteSchedule, deleteTx, enterDue, saveSchedule, saveTx } from "../actions";
 import { claude } from "../claude";
 import { onBudget } from "../engine/budget";
-import { nextDate } from "../engine/dates";
+import { nextDate, semiDay } from "../engine/dates";
 import { money } from "../engine/money";
 import { perMonth } from "../engine/paycheck";
 import { guessCategory, parseQuick } from "../engine/parse";
@@ -77,13 +77,13 @@ export function TxDialog({ ctx: { s, today }, entry, onClose }: { ctx: Ctx; entr
     const catId = wantsCat && !f.splits.length ? f.catId || null : null;
     const payee = f.kind === "move" ? (tx?.toAccountId ? tx.payee : schedule?.toAccountId ? schedule.payee : "Transfer") : f.payee.trim();
     const move = f.kind === "move";
-    const day = Number(f.date.slice(8));
+    const day = f.freq === "semimonthly" ? (schedule?.freq === "semimonthly" ? schedule.day : semiDay(f.date)) : Number(f.date.slice(8));
     if (planning) {
       // The paycheck remembers the monthly income it came from.
       const monthly = schedule?.monthly === undefined || f.kind !== "in" || f.freq === "once" ? undefined
         : schedule.amount === amount && schedule.freq === f.freq ? schedule.monthly : perMonth({ amount, freq: f.freq });
       saveSchedule({
-        id: schedule?.id ?? uid(), next: f.date, freq: f.freq, day: schedule && schedule.next === f.date ? schedule.day : day,
+        id: schedule?.id ?? uid(), next: f.date, freq: f.freq, day: schedule && f.freq !== "semimonthly" && schedule.next === f.date && schedule.day <= 31 ? schedule.day : day,
         accountId: f.accountId, payee, catId, amount, ...(move ? { toAccountId: f.toId } : {}),
         ...(schedule?.side && f.kind === "in" && f.freq === "once" ? { side: true as const } : {}), ...(monthly !== undefined ? { monthly } : {}),
       });
@@ -165,7 +165,7 @@ export function TxDialog({ ctx: { s, today }, entry, onClose }: { ctx: Ctx; entr
           {!planning && <Field label="Note"><input value={f.memo} onChange={(e) => put({ memo: e.target.value })} /></Field>}
           {(planning || fresh) && (
             <Field label="Repeats"><select value={f.freq} onChange={(e) => put({ freq: e.target.value as Freq })}>
-              <option value="once">Never</option><option value="weekly">Every week</option><option value="biweekly">Every 2 weeks</option><option value="monthly">Every month</option><option value="quarterly">Every 3 months</option><option value="yearly">Every year</option>
+              <option value="once">Never</option><option value="weekly">Every week</option><option value="biweekly">Every 2 weeks</option><option value="semimonthly">Twice a month</option><option value="monthly">Every month</option><option value="quarterly">Every 3 months</option><option value="yearly">Every year</option>
             </select></Field>
           )}
         </div>

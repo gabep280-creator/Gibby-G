@@ -63,13 +63,13 @@ export interface Tx {
   bill?: { id: string; due: string; once?: true; found?: true };
 }
 
-export type Freq = "once" | "weekly" | "biweekly" | "monthly" | "quarterly" | "yearly";
+export type Freq = "once" | "weekly" | "biweekly" | "semimonthly" | "monthly" | "quarterly" | "yearly";
 
 export interface Schedule {
   id: string;
   next: string;
   freq: Freq;
-  /** Day of month to aim for, so the 31st survives February. */
+  /** Day of month to aim for, so the 31st survives February. Twice a month: SEMI_FIRST or SEMI_MID. */
   day: number;
   accountId: string;
   toAccountId?: string;

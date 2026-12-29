@@ -41,11 +41,21 @@ export const isDate = (s: string) =>
 
 export const FREQ_MONTHS: Partial<Record<Freq, number>> = { monthly: 1, quarterly: 3, yearly: 12 };
 
+/** The two days of a twice-a-month schedule, kept in its `day`: the 1st and 15th, or the 15th and last. */
+export const SEMI_FIRST = 115, SEMI_MID = 1531;
+export const semiDay = (date: string) => (Number(date.slice(8)) <= 15 ? SEMI_FIRST : SEMI_MID);
+/** The first of those days on or after a date. */
+export const semiNext = (from: string, code: number): string => {
+  const m = monthOf(from), days = [Math.floor(code / 100), code % 100];
+  return [...days.map((d) => dayInMonth(m, d)), dayInMonth(addMonths(m, 1), days[0])].find((d) => d >= from)!;
+};
+
 /** The date after `date`, or null when it does not repeat. */
 export function nextDate(date: string, freq: Freq, day: number): string | null {
   if (freq === "once") return null;
   if (freq === "weekly") return addDays(date, 7);
   if (freq === "biweekly") return addDays(date, 14);
+  if (freq === "semimonthly") return semiNext(addDays(date, 1), day > 100 ? day : semiDay(date));
   return dayInMonth(addMonths(monthOf(date), FREQ_MONTHS[freq]!), day);
 }
 

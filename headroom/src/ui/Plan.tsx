@@ -199,6 +199,15 @@ function Row({ c, bills, v, st, onOpen, onMove, onActivity }: { c: Category; bil
   );
 }
 
+/** One bill, tapped to change whether it is paid. */
+export const CheckRow = ({ b, today }: { b: BillState; today: string }) => (
+  <button type="button" className={"check-row " + (b.tx ? "on" : "off")} aria-pressed={!!b.tx} disabled={!b.can} onClick={() => flip(b)}>
+    <Dot on={!!b.tx} />
+    <span className="what"><b>{b.name}</b><small>{b.tx ? `Paid ${fmtDay(b.tx.date)}, for ${fmtDay(b.due)}` : `${b.due < today ? "Was due" : "Due"} ${fmtDay(b.due)}`}</small></span>
+    <span className="num">{money(b.amount)}</span>
+    <span className="state">{b.tx ? "Paid" : "Unpaid"}</span>
+  </button>
+);
 const flip = (b: BillState) => (b.tx ? unpayBill(b.tx.id) : payBill(b.id));
 const Dot = ({ on }: { on: boolean }) => <i className={"dot " + (on ? "on" : "off")}>{on && <Icon name="check" />}</i>;
 
@@ -215,14 +224,7 @@ function BillChecks({ list, today }: { list: BillState[]; today: string }) {
   return (
     <section className="bill-checks" aria-label="Bills, paid and unpaid">
       <header className="sub"><h2>Bills</h2><span className="num">{paid.length} of {list.length} paid{owed ? `, ${money(owed)} to go` : ""}</span></header>
-      {[...left, ...paid].map((b) => (
-        <button type="button" key={b.id + b.due} className={"check-row " + (b.tx ? "on" : "off")} aria-pressed={!!b.tx} disabled={!b.can} onClick={() => flip(b)}>
-          <Dot on={!!b.tx} />
-          <span className="what"><b>{b.name}</b><small>{b.tx ? `Paid ${fmtDay(b.tx.date)}, for ${fmtDay(b.due)}` : `${b.due < today ? "Was due" : "Due"} ${fmtDay(b.due)}`}</small></span>
-          <span className="num">{money(b.amount)}</span>
-          <span className="state">{b.tx ? "Paid" : "Unpaid"}</span>
-        </button>
-      ))}
+      {[...left, ...paid].map((b) => <CheckRow key={b.id + b.due} b={b} today={today} />)}
       {list.some((b) => b.can) && <small>Tap a bill when you’ve paid it. Tap it again to undo.</small>}
     </section>
   );

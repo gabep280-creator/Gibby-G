@@ -8,7 +8,7 @@ import type { Ctx } from "./App";
 import { Amount, Field, Icon, Seg, Signed, catName } from "./bits";
 import { LineChart } from "./charts";
 
-const EVERY = { once: "once", weekly: "every week", biweekly: "every 2 weeks", monthly: "every month", quarterly: "every 3 months", yearly: "every year" };
+const EVERY = { once: "once", weekly: "every week", biweekly: "every 2 weeks", semimonthly: "twice a month", monthly: "every month", quarterly: "every 3 months", yearly: "every year" };
 
 export function ForecastView({ ctx: { s, today, open } }: { ctx: Ctx }) {
   const [days, setDays] = useState(60);

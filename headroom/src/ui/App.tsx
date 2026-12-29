@@ -6,6 +6,9 @@ import { RTA, type Schedule, type State, type Tx } from "../engine/types";
 import { endDemo, hush, redo, retrySave, undo, useStore } from "../store";
 import { Accounts } from "./Accounts";
 import { Activity, type Filter } from "./Activity";
+import { Home } from "./Home";
+import { More } from "./More";
+import { Oops } from "./Oops";
 import { Icon, type IconName } from "./bits";
 import { ForecastView } from "./Forecast";
 import { Insights } from "./Insights";
@@ -15,11 +18,13 @@ import { Settings } from "./Settings";
 import { TxDialog } from "./TxDialog";
 import { Welcome } from "./Welcome";
 
-const VIEWS = [["plan", "Plan"], ["paydays", "Paydays"], ["activity", "Activity"], ["forecast", "Forecast"], ["insights", "Insights"], ["accounts", "Accounts"]] as const;
+const VIEWS = [["home", "Home"], ["plan", "Plan"], ["paydays", "Paydays"], ["activity", "Activity"], ["forecast", "Forecast"], ["insights", "Insights"], ["accounts", "Accounts"], ["more", "More"]] as const;
+/** On a phone these are reached from More. */
+const TUCKED = ["forecast", "insights", "accounts"];
 type View = (typeof VIEWS)[number][0];
 const readView = (): View => {
   const h = location.hash.slice(1);
-  return VIEWS.some(([v]) => v === h) ? (h as View) : "plan";
+  return VIEWS.some(([v]) => v === h) ? (h as View) : "home";
 };
 
 export interface Entry { tx?: Tx; schedule?: Schedule; planning?: boolean; accountId?: string }
@@ -80,6 +85,7 @@ export function App() {
   }, [ready, view]);
 
   const budget = useMemo(() => s && computeBudget(s, month), [s, month]);
+  const now = useMemo(() => s && computeBudget(s, monthOf(today)).months[monthOf(today)], [s, today]);
   const bal = useMemo(() => (s ? balances(s, today) : {}), [s, today]);
   const loose = useMemo(() => {
     if (!s) return 0;
@@ -88,7 +94,7 @@ export function App() {
   }, [s]);
 
   const strip = sync === "demo"
-    ? <div className="strip"><span>Sample household. Nothing you change here is saved.</span><button type="button" onClick={() => { endDemo(); location.hash = "plan"; }}>Start my own</button></div>
+    ? <div className="strip"><span>Sample household. Nothing you change here is saved.</span><button type="button" onClick={() => { endDemo(); location.hash = "home"; }}>Start my own</button></div>
     : problem ? <div className="strip bad" role="alert"><Icon name="warn" /><span>{problem}</span>{sync === "error" && <button type="button" onClick={retrySave}>Try again</button>}</div> : null;
 
   const note = toast && (
@@ -97,7 +103,7 @@ export function App() {
     </div>
   );
 
-  if (!s || !budget) return <>{strip}<Welcome sync={sync} today={today} />{note}</>;
+  if (!s || !budget || !now) return <>{strip}<Welcome sync={sync} today={today} />{note}</>;
 
   const gone = (filter.accountId && !s.accounts.some((a) => a.id === filter.accountId)) || (filter.catId && filter.catId !== RTA && !s.cats.some((c) => c.id === filter.catId));
   const go = (v: View, f?: Filter) => { if (f) setFilter(f); location.hash = v; };
@@ -108,11 +114,11 @@ export function App() {
       <nav className="side" aria-label="Main">
         <p className="brand"><Mark /> Headroom</p>
         {VIEWS.map(([v, name]) => (
-          <a key={v} href={"#" + v} aria-current={v === view ? "page" : undefined} onClick={() => { if (v === "activity") setFilter({}); }}>
+          <a key={v} href={"#" + v} className={v === "more" ? "only-phone" + (TUCKED.includes(view) ? " lit" : "") : TUCKED.includes(v) ? "tucked" : undefined} aria-current={v === view ? "page" : undefined} onClick={() => { if (v === "activity") setFilter({}); }}>
             <Icon name={v as IconName} /><span>{name}</span>{v === "activity" && loose > 0 && <b className="count" aria-label={`${loose} need a category`}>{loose}</b>}
           </a>
         ))}
-        <button type="button" className="add" onClick={() => setEntry({})}><Icon name="plus" /><span>Add transaction</span></button>
+        <button type="button" className="add" aria-label="Add transaction" onClick={() => setEntry({})}><Icon name="plus" /><span>Add transaction</span></button>
         <div className="side-accounts">
           {s.accounts.filter((a) => !a.closed).map((a) => (
             <button key={a.id} type="button" onClick={() => go("activity", { accountId: a.id })}>
@@ -127,12 +133,16 @@ export function App() {
       </nav>
       <main>
         {strip}
+        <Oops key={view}>
+        {view === "home" && <Home ctx={ctx} now={now} loose={loose} />}
+        {view === "more" && <More ctx={ctx} onSettings={() => setSettings(true)} />}
         {view === "plan" && <Plan ctx={ctx} month={month} setMonth={setMonth} budget={budget} loose={loose} />}
         {view === "paydays" && <Paydays ctx={ctx} />}
         {view === "activity" && <Activity ctx={ctx} filter={gone ? {} : filter} setFilter={setFilter} bal={bal} />}
         {view === "forecast" && <ForecastView ctx={ctx} />}
         {view === "insights" && <Insights ctx={ctx} />}
         {view === "accounts" && <Accounts ctx={ctx} bal={bal} onSettings={() => setSettings(true)} />}
+        </Oops>
       </main>
       {entry && <TxDialog ctx={ctx} entry={entry} onClose={() => setEntry(null)} />}
       {settings && <Settings ctx={ctx} onClose={() => setSettings(false)} />}

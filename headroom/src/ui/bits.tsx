@@ -3,6 +3,8 @@ import { evalAmount, money, plain } from "../engine/money";
 import { RTA, type Cents, type State } from "../engine/types";
 
 const PATHS = {
+  home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
+  more: "M4 12a1 1 0 102 0 1 1 0 10-2 0M11 12a1 1 0 102 0 1 1 0 10-2 0M18 12a1 1 0 102 0 1 1 0 10-2 0",
   plan: "M4 6h16M4 12h16M4 18h10",
   paydays: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4",
   activity: "M7 7h13l-3-3M17 17H4l3 3",
@@ -25,7 +27,7 @@ export const Icon = ({ name }: { name: IconName }) => (
   <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} /></svg>
 );
 
-export function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Dialog({ title, onClose, children, wide, keep }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; /** A stray tap outside does not close it. */ keep?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -34,7 +36,7 @@ export function Dialog({ title, onClose, children, wide }: { title: string; onCl
   }, []);
   return (
     <dialog ref={ref} className={wide ? "wide" : ""} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose(); }}
-      onMouseDown={(e) => { if (e.target === ref.current) onClose(); }}>
+      onMouseDown={(e) => { if (e.target === ref.current && !keep) onClose(); }}>
       <div className="sheet">
         <header>
           <h2 id={id}>{title}</h2>
@@ -107,9 +109,9 @@ export function Seg<T extends string | number>({ label, value, options, onChange
 
 const ordinal = (n: number) => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
 /** A day of the month. Zero, where allowed, means there is no due date. */
-export const DueDay = ({ value, onChange, none, ...rest }: { value: number; onChange: (d: number) => void; none?: boolean; id?: string; "aria-label"?: string }) => (
+export const DueDay = ({ value, onChange, none, ...rest }: { value: number; onChange: (d: number) => void; none?: boolean | string; id?: string; "aria-label"?: string }) => (
   <select {...rest} value={value} onChange={(e) => onChange(Number(e.target.value))}>
-    {none && <option value={0}>No date</option>}
+    {none && <option value={0}>{none === true ? "No date" : none}</option>}
     {Array.from({ length: 31 }, (_, i) => <option key={i} value={i + 1}>{ordinal(i + 1)}</option>)}
   </select>
 );
