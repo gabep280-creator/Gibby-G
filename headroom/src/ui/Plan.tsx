@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
-import { assign, assignMany, canSchedule, enterDue, payBill, putCost, skipDue } from "../actions";
+import { assign, assignMany, canSchedule, enterDue, payBill, putCost, skipDue, unpayBill } from "../actions";
 import type { Budget, CatMonth, MonthView } from "../engine/budget";
 import { addMonths, nextDate, fmtDay, fmtMonth, fmtMonthShort, monthOf } from "../engine/dates";
 import { forecast } from "../engine/forecast";
 import { evalAmount, money, money0, plain } from "../engine/money";
-import { billName, isBill, payPlan, type PayPlan } from "../engine/paycheck";
+import { billStates, isBill, payPlan, type BillState, type PayPlan } from "../engine/paycheck";
 import { billsOf, dueMonth, needed, planFunding, type Changes } from "../engine/targets";
 import { CARD_GROUP, uid, type Category, type Cents, type State } from "../engine/types";
 import { edit } from "../store";
@@ -24,7 +24,8 @@ export function Plan({ ctx, month, setMonth, budget, loose }: {
   const [adding, setAdding] = useState<string | null>(null);
   const [onlyShort, setOnlyShort] = useState(false);
   const f = useMemo(() => forecast(s, today, 60, { everyday: true }), [s, today]);
-  const due = s.schedules.filter((x) => x.next <= today);
+  const due = s.schedules.filter((x) => x.next <= today && !isBill(s, x)); // bills have their own list
+  const states = useMemo(() => billStates(s, month, today), [s, month, today]);
   const over = s.cats.filter((c) => (v.cats[c.id]?.available ?? 0) < 0);
   const short = s.cats.reduce((x, c) => x + (c.hidden ? 0 : needed(s, c, v)), 0);
   const pays = useMemo(() => payPlan(s, today), [s, today]);
@@ -59,8 +60,8 @@ export function Plan({ ctx, month, setMonth, budget, loose }: {
             <p><b>{due.length === 1 ? "1 scheduled item is due" : `${due.length} scheduled items are due`}</b></p>
             {due.map((x) => (
               <div key={x.id} className="line">
-                <span>{isBill(s, x) ? billName(s, x) : x.payee} <small>{fmtDay(x.next)}</small></span><span className="num">{money(x.amount)}</span>
-                {isBill(s, x) ? <button type="button" onClick={() => payBill(x.id)}>Mark paid</button> : <button type="button" onClick={() => enterDue([x.id])}>Enter</button>}<button type="button" className="ghost" onClick={() => skipDue(x.id)}>Skip</button>
+                <span>{x.payee} <small>{fmtDay(x.next)}</small></span><span className="num">{money(x.amount)}</span>
+                <button type="button" onClick={() => enterDue([x.id])}>Enter</button><button type="button" className="ghost" onClick={() => skipDue(x.id)}>Skip</button>
               </div>
             ))}
             {due.length > 1 && <button type="button" className="link" onClick={() => enterDue(due.map((x) => x.id))}>Enter all</button>}
@@ -73,6 +74,8 @@ export function Plan({ ctx, month, setMonth, budget, loose }: {
           {short > 0 && <button type="button" aria-pressed={onlyShort} onClick={() => setOnlyShort(!onlyShort)}>{money0(short)} still to set aside</button>}
           {short === 0 && onlyShort && <button type="button" aria-pressed onClick={() => setOnlyShort(false)}>Show all envelopes</button>}
         </div>
+
+        {states.length > 0 && <BillChecks list={states} today={today} />}
 
         <div className="plan" role="table" aria-label={"Plan for " + fmtMonth(month)}>
           <div className="plan-row head" role="row">
@@ -92,7 +95,7 @@ export function Plan({ ctx, month, setMonth, budget, loose }: {
                   <span role="cell" className="num">{money0(sum("available"))}</span>
                 </div>
                 {shown.map((c) => (
-                  <Row key={c.id + month} c={c} v={v} st={status(s, c, v, today, pays)} onOpen={() => setCat(c.id)} onMove={() => setMove(c.id)}
+                  <Row key={c.id + month} c={c} bills={states.filter((b) => b.catId === c.id)} v={v} st={status(s, c, v, today, pays)} onOpen={() => setCat(c.id)} onMove={() => setMove(c.id)}
                     onActivity={() => go("activity", c.cardId ? { accountId: c.cardId, month } : { catId: c.id, month })} />
                 ))}
                 {g.id !== CARD_GROUP && !onlyShort && <button type="button" className="link add-cat" onClick={() => setAdding(g.id)}>Add envelope</button>}
@@ -158,7 +161,7 @@ function targetStatus(s: State, c: Category, v: MonthView): { text: string; tone
   return { text: n ? `${money0(n)} more needed` : r.activity < 0 ? `${money0(-r.activity)} spent` : "Funded", tone: n ? "warn" : r.available ? "good" : "none", fill: Math.min(1, Math.max(0, have / t.amount)) };
 }
 
-function Row({ c, v, st, onOpen, onMove, onActivity }: { c: Category; v: MonthView; st: Status; onOpen: () => void; onMove: () => void; onActivity: () => void }) {
+function Row({ c, bills, v, st, onOpen, onMove, onActivity }: { c: Category; bills: BillState[]; v: MonthView; st: Status; onOpen: () => void; onMove: () => void; onActivity: () => void }) {
   const r: CatMonth = v.cats[c.id];
   const [text, setText] = useState<string | null>(null);
   const commit = () => {
@@ -170,7 +173,7 @@ function Row({ c, v, st, onOpen, onMove, onActivity }: { c: Category; v: MonthVi
   return (
     <div className="plan-row" role="row">
       <span role="cell">
-        <button type="button" className="text name" onClick={onOpen}>{c.name}</button>
+        <span className="named">{bills.length > 0 && <PaidMark list={bills} />}<button type="button" className="text name" onClick={onOpen}>{c.name}</button></span>
         {st.text && <small>{st.text}</small>}
         {st.more && <small className={st.tone === "warn" && !c.target ? "short" : ""}>{st.more}</small>}
         {st.meter && <i className={"meter " + st.tone}><i style={{ width: st.fill * 100 + "%" }} /></i>}
@@ -193,6 +196,35 @@ function Row({ c, v, st, onOpen, onMove, onActivity }: { c: Category; v: MonthVi
       <span role="cell" className="act"><button type="button" className="text num" onClick={onActivity} aria-label={`${c.name} activity ${money(r.activity)}`}>{money(r.activity)}</button></span>
       <span role="cell"><button type="button" className={"pill num " + st.tone} onClick={onMove} aria-label={`${c.name}: ${money(r.available)} available${st.tone === "bad" ? ", overspent" : ""}. Move money`}>{money(r.available)}</button></span>
     </div>
+  );
+}
+
+const flip = (b: BillState) => (b.tx ? unpayBill(b.tx.id) : payBill(b.id));
+const Dot = ({ on }: { on: boolean }) => <i className={"dot " + (on ? "on" : "off")}>{on && <Icon name="check" />}</i>;
+
+/** The mark by an envelope's name. Green once everything it pays this month is paid. */
+function PaidMark({ list }: { list: BillState[] }) {
+  const on = list.every((b) => b.tx), b = list[0];
+  if (list.length > 1 || !b.can) return <span className="paid-mark" role="img" aria-label={on ? "Paid" : "Unpaid"}><Dot on={on} /></span>;
+  return <button type="button" className="paid-mark" aria-pressed={on} aria-label={`${b.name} paid`} title={on ? "Paid. Tap to undo" : "Unpaid. Tap when you’ve paid it"} onClick={() => flip(b)}><Dot on={on} /></button>;
+}
+
+function BillChecks({ list, today }: { list: BillState[]; today: string }) {
+  const paid = list.filter((b) => b.tx), left = list.filter((b) => !b.tx);
+  const owed = left.reduce((x, b) => x + b.amount, 0);
+  return (
+    <section className="bill-checks" aria-label="Bills, paid and unpaid">
+      <header className="sub"><h2>Bills</h2><span className="num">{paid.length} of {list.length} paid{owed ? `, ${money(owed)} to go` : ""}</span></header>
+      {[...left, ...paid].map((b) => (
+        <button type="button" key={b.id + b.due} className={"check-row " + (b.tx ? "on" : "off")} aria-pressed={!!b.tx} disabled={!b.can} onClick={() => flip(b)}>
+          <Dot on={!!b.tx} />
+          <span className="what"><b>{b.name}</b><small>{b.tx ? `Paid ${fmtDay(b.tx.date)}, for ${fmtDay(b.due)}` : `${b.due < today ? "Was due" : "Due"} ${fmtDay(b.due)}`}</small></span>
+          <span className="num">{money(b.amount)}</span>
+          <span className="state">{b.tx ? "Paid" : "Unpaid"}</span>
+        </button>
+      ))}
+      {list.some((b) => b.can) && <small>Tap a bill when you’ve paid it. Tap it again to undo.</small>}
+    </section>
   );
 }
 

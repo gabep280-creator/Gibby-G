@@ -108,6 +108,19 @@ legend { padding: 0 0 10px; }
 .chips:empty { display: none; }
 .chips button { font-size: 14px; background: var(--warn-bg); color: var(--warn); border-color: transparent; text-align: start; }
 .chips button[aria-pressed="true"] { background: var(--warn); color: var(--warn-bg); }
+.bill-checks { margin-bottom: 30px; }
+.bill-checks > small { display: block; margin-top: 8px; }
+.check-row { display: flex; width: 100%; align-items: center; justify-content: start; gap: 12px; min-height: 54px; padding: 8px 6px; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0; background: none; text-align: start; font-weight: 400; }
+.check-row:disabled { opacity: 1; cursor: default; }
+.state { flex: none; min-width: 68px; text-align: center; font-size: 13px; font-weight: 600; border-radius: 20px; padding: 3px 9px; }
+.on > .state { background: var(--good-bg); color: var(--good); }
+.off > .state { background: var(--bad-bg); color: var(--bad); }
+.dot { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--bad); }
+.dot.on { border-color: var(--good); background: var(--good); color: var(--bg); }
+.dot .icon { width: 15px; height: 15px; stroke-width: 3; }
+.named { display: flex; align-items: center; gap: 8px; }
+.paid-mark { flex: none; display: grid; place-items: center; width: 24px; height: 24px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; position: relative; }
+button.paid-mark::after { content: ""; position: absolute; inset: -8px; }
 .plan-row { display: grid; grid-template-columns: minmax(0, 1fr) 124px 116px 124px; gap: 12px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--rule); min-height: 54px; }
 .plan-row > span:not(:first-child) { text-align: end; }
 .plan-row > span:not(:first-child) button.text { justify-content: end; }

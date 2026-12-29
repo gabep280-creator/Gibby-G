@@ -52,6 +52,42 @@ export const paidBills = (s: State, today: string): { tx: Tx; latest: boolean }[
     .sort((a, b) => (a.tx.date < b.tx.date ? 1 : a.tx.date > b.tx.date ? -1 : 0));
 };
 
+export interface BillState {
+  id: string; catId: string; name: string; due: string; amount: Cents;
+  /** The payment, when it is paid. */
+  tx?: Tx;
+  /** Whether a tap can change it: only the next due date can be paid, and only the last payment taken back. */
+  can: boolean;
+}
+/**
+ * Every bill as it stands in one month, paid or not, by due date. This month also shows bills whose
+ * next due date is still to come, so the whole list is in view near the end of a month.
+ */
+export function billStates(s: State, month: string, today: string): BillState[] {
+  const now = monthOf(today), out: BillState[] = [];
+  const paid = s.txs.filter((t) => t.bill).sort((a, b) => (a.bill!.due < b.bill!.due ? 1 : -1));
+  const settled = (t: Tx, name: string, can: boolean): BillState => ({ id: t.bill!.id, catId: t.catId ?? "", name, due: t.bill!.due, amount: -t.amount, tx: t, can });
+  const bills = s.schedules.filter((x) => isBill(s, x));
+  for (const x of bills) {
+    const mine = paid.filter((t) => t.bill!.id === x.id), at = monthOf(x.next), name = billName(s, x);
+    const open = (due: string, can: boolean) => out.push({ id: x.id, catId: x.catId!, name, due, amount: -x.amount, can });
+    const done = mine.find((t) => monthOf(t.bill!.due) === month) ?? (month === now && mine[0]?.bill!.due > today ? mine[0] : undefined);
+    if (at === month || (month === now && at < now)) open(x.next, true);
+    else if (done) out.push(settled(done, name, done === mine[0]));
+    else if (month === now) open(x.next, true);
+    else if (month > now) {
+      let d: string | null = x.next;
+      while (d && monthOf(d) < month) d = nextDate(d, x.freq, x.day);
+      if (d && monthOf(d) === month) open(d, false);
+    }
+  }
+  // One-off bills leave the schedule once paid.
+  for (const t of paid)
+    if (monthOf(t.bill!.due) === month && !bills.some((x) => x.id === t.bill!.id))
+      out.push(settled(t, s.cats.find((c) => c.id === t.catId)?.name ?? t.payee, !!t.bill!.once));
+  return out.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0));
+}
+
 export interface Week { from: string; to: string }
 /** The weeks (or fortnights) between paydays: what is left of the current one, then each to come. */
 export function payWeeks(pay: Schedule, today: string, count: number): Week[] {

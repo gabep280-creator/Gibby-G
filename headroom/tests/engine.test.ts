@@ -5,7 +5,7 @@ import { addMonths, dayInMonth, nextDate } from "../src/engine/dates";
 import { everydaySpend, findRecurring, forecast } from "../src/engine/forecast";
 import { evalAmount, toCents } from "../src/engine/money";
 import { parseQuick } from "../src/engine/parse";
-import { nextDue, payPlan, findPayment, paidBills, payWeeks, perCheck, redate, sideIn } from "../src/engine/paycheck";
+import { nextDue, payPlan, billStates, findPayment, paidBills, payWeeks, perCheck, redate, sideIn } from "../src/engine/paycheck";
 import { ageOfMoney, flow, netWorth } from "../src/engine/reports";
 import { sampleBudget } from "../src/engine/sample";
 import { canon, fromShards, toShards } from "../src/engine/shards";
@@ -264,6 +264,19 @@ describe("paychecks", () => {
     // a bill replaces the target, so an envelope is never counted twice
     s.schedules.push(bill("fun", 100, "2026-01-20"));
     expect(payPlan(s, "2026-01-01")!.checks.flatMap((c) => c.items).some((i) => i.goal)).toBe(false);
+  });
+  it("says which bills are paid in each month", () => {
+    const s = base();
+    s.schedules = [{ ...bill("food", 500, "2027-01-25"), id: "car" }, { ...bill("fun", 200, "2027-01-30"), id: "phone" }, { ...bill("fun", 10, "2027-02-05"), id: "net" }];
+    const p = (id: string, due: string, amount: number, catId: string) => tx({ id: id + due, amount, catId, date: "2026-12-28", bill: { id, due } });
+    s.txs = [p("phone", "2026-12-30", -200, "fun"), p("net", "2027-01-05", -10, "fun")];
+    const at = (m: string, day = "2026-12-29") => billStates(s, m, day).map((b) => [b.id, b.due, !!b.tx, b.can]);
+    expect(at("2026-12")).toEqual([["phone", "2026-12-30", true, true], ["net", "2027-01-05", true, true], ["car", "2027-01-25", false, true]]);
+    expect(at("2027-01")).toEqual([["net", "2027-01-05", true, true], ["car", "2027-01-25", false, true], ["phone", "2027-01-30", false, true]]);
+    expect(at("2027-01", "2027-01-31")).toEqual(at("2027-01")); // overdue stays unpaid
+    expect(at("2027-02").map((x) => x[3])).toEqual([true, false, false]); // January's come first
+    expect(at("2027-03", "2027-03-01")[0]).toEqual(["car", "2027-01-25", false, true]);
+    expect(at("2026-11")).toEqual([]);
   });
   it("keeps a paid bill paid when its due day changes", () => {
     const b = (day: number, next: string) => ({ ...bill("food", 100, next), day });
