@@ -21,7 +21,7 @@ V['p1']=dict(SH,out=D+'InsuranceAgents_WeekendRentals',base='face',F=1.05,speech
  show("wm",t,16.62,18.6,"pop");shake(t,16.65,10);flash(t,16.62,.35);confetti(t,16.65,540,640,70);drift(t,16.7,18.5,["🛡️","🎁","⭐"])''',
  sfx=[('boom',1.06),('whoosh',4.85),('whoosh',7.27),('chaching',8.32),('pop',10.52),('ding',13.32),('pop',14.68),('boom',16.52)])
 # ---- 2. SKIT ---- the front desk that never answers
-V['p2']=dict(SH,out=D+'TravelAdvisors_HotelLostYourReservation_Skit',base='skit',SW=16.167,F=22.95,speech=24.45,fix={41:('Travel',16.2),49:('Then,',20.36),50:('give',21.12),56:('Creative',23.1),**{i:None for i in range(59,66)}},zones=[[0,1478],[23.0,1050]],hide=[[0,16.18]],end=('Next time,<br>they call you.',TRUST),
+V['p2']=dict(SH,out=D+'TravelAdvisors_HotelLostYourReservation_Skit',base='skit',SW=16.167,F=22.95,speech=24.45,fix={41:('Travel',16.2),49:('Then,',20.36),50:('give',21.12),56:('Creative',23.1),**{i:None for i in range(59,66)}},zones=[[0,1478],[23.0,1050]],hide=[[0,16.18]],end=('Next time, they call you<br>for a travel quote.',TRUST),
  zoom=[(0,4.6,1,1.05),(4.6,7.8,1.06,1.11),(7.8,9.9,1,1.04),(9.9,13.0,1.1,1.15),(13.0,16.167,1.02,1.06)],proj=(0,16.13),
  music=[('sneak',0,16.167,103.9,dict(hit=0,prog=['Am','E7','Am','Dm'],band={5:(68,86,46,55)})),('pop',16.167,24.45,115.9,dict(end=1,crash=80,prog=['D','A','Bm','G'],band={3:(107,88,86,45)}))],
  css=JA.V['j2']['css']+'''#ho{left:600px;top:265px;width:436px;height:262px}#ho b{position:absolute;left:0;width:436px;top:196px;text-align:center;font-size:33px;font-weight:900;white-space:nowrap}#nt{left:44px;top:265px;width:330px;height:262px}#nt b{position:absolute;left:0;width:330px;top:190px;text-align:center;font-size:38px;font-weight:900}''',
