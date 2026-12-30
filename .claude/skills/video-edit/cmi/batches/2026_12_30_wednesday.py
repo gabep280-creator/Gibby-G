@@ -73,7 +73,7 @@ V['w3']=dict(SH,maxc=15,out=D+'InsuranceAgents_LeadsThatNeverFinish_DoTheMath',b
  show("wm",t,20.24,22.2,"pop");shake(t,20.26,12);confetti(t,20.26,540,640,60)''',
  sfx=[('chalk',.3),('chalk',1.2),('whoosh',2.42),('chalk',2.8),('chalk',3.9),('chaching',5.97),('buzz',8.92),('chalk',9.1),('flick',9.68),('whoosh',11.63),('boom',12.3),('stamp',12.3),('chalk',12.8),('chalk',14.5),('pop',16.88),('boom',20.24),('whoosh',22.33),('flick',22.97),('ding',23.0)])
 # ---- 4. 3 WAYS ---- the client runs a race to the finish instead of away from you
-V['w4']=dict(SH,out=D+'TaxPros_StopChasingClients_3Ways',base='face',F=24.12,speech=30.4,fix={0:'Tax',12:'One.',26:'Two.',42:'Three.'},zones=[[0,1478],[24.35,1050]],end=('Stop chasing.<br>Start rewarding.',T35),
+V['w4']=dict(SH,out=D+'TaxPros_StopChasingClients_3Ways',base='face',F=24.12,speech=30.4,fix={0:'Tax',12:'One.',26:'Two.',42:'Three.'},zones=[[0,1478],[24.35,1050]],end=('Stop chasing.<br>Start filing.',T35),
  zoom=[(0,5.1,1,1.06),(5.1,11.25,1.11,1.16),(11.25,18.033,1,1.06),(18.033,24.6,1.11,1.17)],
  music=[('hype',1.0,5.1,117,dict(hit=0,prog=['Am','F','C','G'],band={4:(56,82,76,45),10:(39,84,64,10)})),('hype',5.1,24.12,126.2,dict(crash=80,prog=['Am','F','C','G'])),('hype',24.12,30.4,114.65,dict(end=1,prog=['Am','F','C','G']))],
  css=FR['f5']['css']+'''.way span{display:block;color:#FFCE7A}#rd{left:120px;top:96px;width:840px;height:14px;border-radius:7px;background:rgba(255,255,255,.35);box-shadow:0 2px 10px rgba(0,0,0,.5)}#rf{height:100%;border-radius:7px;background:#1FB35B}
