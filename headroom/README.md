@@ -14,6 +14,7 @@ npm run build    # one self-contained file: dist/index.html
 
 - **Home**: what is safe to spend before the next payday, the next bills, and what the next paycheck is for.
 - **Setup**: three short steps for accounts, paycheck and bills. Pay can be weekly, every 2 weeks, twice a month or monthly.
+- **Unexpected spending**: write down money you didn't plan to spend and it comes off the balance and safe to spend. If the bank still disagrees, type its number to match it.
 - **Reminders**: bills and paydays as a calendar file, with alerts the day before and on the day.
 - **Plan**: assign every dollar to an envelope, carry leftovers forward, cover overspending, move money. Targets can be a monthly amount, a refill level, or a total by a date that repeats.
 - **Paydays**: enter your pay and each bill's cost and due day; see what to take from every paycheck and for which bills. "I got paid" records the income and fills the envelopes.

@@ -134,7 +134,7 @@ export function App() {
       <main>
         {strip}
         <Oops key={view}>
-        {view === "home" && <Home ctx={ctx} now={now} loose={loose} />}
+        {view === "home" && <Home ctx={ctx} now={now} loose={loose} bal={bal} />}
         {view === "more" && <More ctx={ctx} onSettings={() => setSettings(true)} />}
         {view === "plan" && <Plan ctx={ctx} month={month} setMonth={setMonth} budget={budget} loose={loose} />}
         {view === "paydays" && <Paydays ctx={ctx} />}

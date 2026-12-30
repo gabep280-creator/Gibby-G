@@ -1,5 +1,6 @@
 import { balances, computeBudget, needsCategory } from "./engine/budget";
 import { monthOf, nextDate, today } from "./engine/dates";
+import { money } from "./engine/money";
 import { normPayee } from "./engine/forecast";
 import { billName, findPayment, isBill, nextDue, payPlan, redate } from "./engine/paycheck";
 import type { Changes } from "./engine/targets";
@@ -25,11 +26,70 @@ export const moveMoney = (m: string, from: string | null, to: string | null, n: 
 export const saveTx = (t: Tx) =>
   edit((s) => {
     const i = s.txs.findIndex((x) => x.id === t.id);
-    if (i >= 0) s.txs[i] = t;
+    const old = i >= 0 ? { ...s.txs[i] } : undefined;
+    if (i >= 0) s.txs.splice(i, 1);
+    if (old) uncover(s, old);
+    if (i >= 0) s.txs.splice(i, 0, t);
     else s.txs.push(t);
+    cover(s, t.id);
     if (t.bill) settle(s);
   }, "Transaction saved");
-export const deleteTx = (id: string) => edit((s) => { s.txs = s.txs.filter((t) => t.id !== id); }, "Transaction deleted");
+export const deleteTx = (id: string) => edit((s) => {
+  const i = s.txs.findIndex((t) => t.id === id);
+  if (i < 0) return;
+  const old = { ...s.txs[i] };
+  s.txs.splice(i, 1);
+  uncover(s, old);
+}, "Transaction deleted");
+
+// ---- unexpected spending ----
+
+const viewOf = (s: State, m: string) => { const now = monthOf(today()); return computeBudget(s, m > now ? m : now).months[m]; };
+/** Unexpected spending has no plan behind it, so it is paid from money that has no job yet. */
+function cover(s: State, id: string) {
+  const t = s.txs.find((x) => x.id === id)!;
+  delete t.covered;
+  if (t.amount >= 0 || t.toAccountId || t.splits?.length || !s.cats.some((c) => c.id === t.catId && c.misc)) return;
+  const m = monthOf(t.date), v = viewOf(s, m);
+  const n = Math.min(v?.rta ?? 0, -(v?.cats[t.catId!]?.available ?? 0), -t.amount);
+  if (n <= 0) return;
+  put(s, m, t.catId!, (s.assigned[m]?.[t.catId!] ?? 0) + n);
+  t.covered = n;
+}
+/** Gives that money back once the spending is gone, unless it has been moved since. */
+function uncover(s: State, t: Tx) {
+  if (!t.covered || !t.catId) return;
+  const m = monthOf(t.date), n = Math.min(t.covered, viewOf(s, m)?.cats[t.catId]?.available ?? 0);
+  if (n > 0) put(s, m, t.catId, (s.assigned[m]?.[t.catId] ?? 0) - n);
+}
+function miscBin(s: State) {
+  let c = s.cats.find((c) => c.misc);
+  if (!c) {
+    c = { id: uid(), groupId: everydayGroup(s), name: "Unexpected", misc: true };
+    s.cats.push(c);
+  }
+  delete c.hidden;
+  return c.id;
+}
+const spend = (s: State, accountId: string, amount: Cents, payee: string, date: string) => {
+  const id = uid();
+  s.txs.push({ id, date, accountId, payee, amount: -amount, catId: miscBin(s), cleared: 0 });
+  cover(s, id);
+};
+export const addSpend = (accountId: string, amount: Cents, what: string, date: string) =>
+  edit((s) => spend(s, accountId, amount, what || "Unexpected spending", date), `${money(amount)} taken off ${getBudget()?.accounts.find((a) => a.id === accountId)?.name}`);
+
+/** Makes an account show what the bank says. Missing money counts as unexpected spending. */
+export function matchBank(accountId: string, bank: Cents) {
+  const b = getBudget();
+  if (!b) return;
+  const now = today(), diff = bank - balances(b, now)[accountId].total;
+  if (!diff) return;
+  edit((s) => {
+    if (diff < 0) spend(s, accountId, -diff, "Spending I didn’t write down", now);
+    else s.txs.push({ id: uid(), date: now, accountId, payee: "Extra money in the bank", amount: diff, catId: RTA, cleared: 0 });
+  }, "Balance matches your bank");
+}
 
 /** Files one transaction, and any others from the same payee still waiting for a category. */
 export function categorize(id: string, catId: string) {
@@ -65,15 +125,18 @@ const advance = (s: State, x: Schedule) => {
   if (n) x.next = n;
   else s.schedules = s.schedules.filter((y) => y.id !== x.id);
 };
+const everydayGroup = (s: State) => {
+  let g = s.groups.find((g) => g.id !== CARD_GROUP && !/bill/i.test(g.name)) ?? s.groups.find((g) => g.id !== CARD_GROUP);
+  if (!g) s.groups.push((g = { id: uid(), name: "Everyday" }));
+  return g.id;
+};
 /** Side money arrives as income and goes straight into its own bin. */
 function receive(s: State, x: Schedule) {
   const now = today();
   const date = x.next > now ? now : x.next;
   let bin = s.cats.find((c) => c.side);
   if (!bin) {
-    let g = s.groups.find((g) => g.id !== CARD_GROUP && !/bill/i.test(g.name)) ?? s.groups.find((g) => g.id !== CARD_GROUP);
-    if (!g) s.groups.push((g = { id: uid(), name: "Everyday" }));
-    bin = { id: uid(), groupId: g.id, name: "Side money", side: true };
+    bin = { id: uid(), groupId: everydayGroup(s), name: "Side money", side: true };
     s.cats.push(bin);
   }
   delete bin.hidden;
@@ -153,7 +216,7 @@ export const enterDue = (ids: string[]) =>
 export const skipDue = (id: string) =>
   edit((s) => { const x = s.schedules.find((y) => y.id === id); if (x) advance(s, x); }, "Skipped once");
 
-const billAccount = (s: State) => {
+export const billAccount = (s: State) => {
   const open = s.accounts.filter((a) => !a.closed && a.type !== "tracking");
   return (open.find((a) => a.type === "checking") ?? open.find((a) => a.type !== "credit") ?? open[0])?.id;
 };

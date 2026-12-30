@@ -33,6 +33,8 @@ export interface Category {
   cardId?: string;
   /** The bin that side money goes into when it arrives. */
   side?: true;
+  /** Where unexpected spending goes. */
+  misc?: true;
 }
 
 export interface Split {
@@ -61,6 +63,8 @@ export interface Tx {
   opening?: boolean;
   /** The bill this paid, and the due date it settled. `found` when it was already here and only matched. */
   bill?: { id: string; due: string; once?: true; found?: true };
+  /** Unexpected spending: how much was moved in from ready to assign to pay for it. */
+  covered?: Cents;
 }
 
 export type Freq = "once" | "weekly" | "biweekly" | "semimonthly" | "monthly" | "quarterly" | "yearly";

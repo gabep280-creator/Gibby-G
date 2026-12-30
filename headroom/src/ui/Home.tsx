@@ -1,6 +1,6 @@
 import { useMemo } from "react";
-import { getPaid } from "../actions";
-import type { MonthView } from "../engine/budget";
+import { canSchedule, getPaid } from "../actions";
+import type { Balance, MonthView } from "../engine/budget";
 import { fmtDay, fmtDayLong, monthOf } from "../engine/dates";
 import { safeToSpend } from "../engine/home";
 import { money, money0 } from "../engine/money";
@@ -8,9 +8,10 @@ import { billStates, isBill } from "../engine/paycheck";
 import type { Ctx } from "./App";
 import { Icon } from "./bits";
 import { CheckRow } from "./Plan";
+import { Spend } from "./Spend";
 
 /** The first screen: what can be spent, what is due, and what the next paycheck is for. */
-export function Home({ ctx, now, loose }: { ctx: Ctx; now: MonthView; loose: number }) {
+export function Home({ ctx, now, loose, bal }: { ctx: Ctx; now: MonthView; loose: number; bal: Record<string, Balance> }) {
   const { s, today, go } = ctx;
   const safe = useMemo(() => safeToSpend(s, today), [s, today]);
   const unpaid = useMemo(() => billStates(s, monthOf(today), today).filter((b) => !b.tx), [s, today]);
@@ -49,6 +50,7 @@ export function Home({ ctx, now, loose }: { ctx: Ctx; now: MonthView; loose: num
           {over.length > 0 && <button type="button" onClick={() => go("plan")}><Icon name="warn" />{over.length === 1 ? `${over[0].name} is overspent` : `${over.length} envelopes are overspent`}</button>}
         </div>}
         <div className="cols">
+          {canSchedule(s) && <Spend ctx={ctx} bal={bal} />}
           <section>
             <header className="sub"><h2>Next bills</h2><button type="button" className="link" onClick={() => go("plan")}>All bills</button></header>
             {unpaid.slice(0, 4).map((b) => <CheckRow key={b.id + b.due} b={b} today={today} />)}
